@@ -1,0 +1,230 @@
+/* 纸白底、墨色文字和柿红操作为全页共用的视觉基础。 */
+page {
+  min-height: 100%;
+  background: #fbf8ef;
+  color: #292b23;
+  font-size: 28rpx;
+  line-height: 1.5;
+}
+
+.page {
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: 28rpx 32rpx 48rpx;
+}
+
+.title {
+  font-size: 64rpx;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.subtitle,
+.muted {
+  color: #65665b;
+}
+
+.subtitle {
+  margin-top: 12rpx;
+  font-size: 26rpx;
+}
+
+.section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 36rpx 0 8rpx;
+  font-size: 28rpx;
+  font-weight: 700;
+}
+
+button::after { border: none; }
+
+.section button,
+.link {
+  margin: 0;
+  padding: 12rpx 0 12rpx 16rpx;
+  border: 0;
+  background: transparent;
+  color: #65665b;
+  font-size: 24rpx;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.link {
+  color: #993e30;
+}
+
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 80rpx;
+  padding: 0 28rpx;
+  border-radius: 16rpx;
+  background: #993e30;
+  color: #fffdf6;
+  font-size: 28rpx;
+  font-weight: 700;
+}
+
+.button.secondary {
+  border: 1rpx solid #ba8f81;
+  background: transparent;
+  color: #993e30;
+}
+
+.capture {
+  position: relative;
+  overflow: hidden;
+  margin-top: 32rpx;
+  padding: 28rpx;
+  border: 1rpx solid #e8cbbd;
+  border-radius: 24rpx;
+  background: #f3e1d7;
+}
+
+.capture .eyebrow {
+  color: #993e30;
+  font-size: 20rpx;
+  font-weight: 700;
+  letter-spacing: 2rpx;
+}
+
+.capture .prompt {
+  margin: 8rpx 0 20rpx;
+  font-size: 40rpx;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.capture .button {
+  width: 180rpx;
+}
+
+.note {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 22rpx 0;
+  border-bottom: 1rpx solid #dfdbce;
+  background: transparent;
+  text-align: left;
+  line-height: 1.45;
+}
+
+.note.pinned {
+  margin-top: 12rpx;
+  padding: 22rpx;
+  border: 1rpx solid #d5dacb;
+  border-radius: 20rpx;
+  background: #e6eadb;
+}
+
+.note .name,
+.note .excerpt {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.note .name {
+  color: #292b23;
+  font-size: 30rpx;
+  font-weight: 700;
+}
+
+.note .excerpt,
+.note .meta {
+  color: #65665b;
+  font-size: 24rpx;
+}
+
+.note .excerpt {
+  margin-top: 6rpx;
+}
+
+.note .meta {
+  display: block;
+  margin-top: 8rpx;
+}
+
+.hit {
+  background: #f4dfb4;
+  border-radius: 4rpx;
+}
+
+.empty {
+  margin-top: 16rpx;
+  padding: 32rpx 24rpx;
+  border: 1rpx dashed #cbc5b5;
+  border-radius: 20rpx;
+  color: #65665b;
+  font-size: 26rpx;
+}
+
+.card {
+  margin-top: 32rpx;
+  padding: 24rpx;
+  border: 1rpx solid #d5dacb;
+  border-radius: 24rpx;
+  background: #e6eadb;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 96rpx;
+  border-bottom: 1rpx solid #dfdbce;
+  font-size: 28rpx;
+}
+
+.folder {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 104rpx;
+  padding: 12rpx 0;
+  border-bottom: 1rpx solid #dfdbce;
+  background: transparent;
+  text-align: left;
+}
+
+.folder .mark,
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 68rpx;
+  height: 68rpx;
+  margin-right: 16rpx;
+  border-radius: 16rpx;
+  background: #d7ddcb;
+  color: #47523d;
+  font-size: 24rpx;
+}
+
+.folder .copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.folder .copy text,
+.account text {
+  display: block;
+}
+
+.folder small,
+.account small {
+  color: #65665b;
+  font-size: 22rpx;
+}
+
+.count {
+  margin-left: 12rpx;
+  color: #65665b;
+  font-size: 24rpx;
+}

@@ -1,0 +1,5 @@
+/* 恢复和彻底删除紧跟在笔记摘要下方。 */
+.deleted { border-bottom: 1rpx solid #dfdbce; }
+.actions { display: flex; justify-content: flex-end; padding-bottom: 16rpx; color: #993e30; font-size: 24rpx; }
+.actions view + view { margin-left: 28rpx; }
+.danger { color: #65665b; }

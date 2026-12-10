@@ -1,0 +1,22 @@
+<!-- 搜索页同时按关键词和标签缩小结果。 -->
+<view class="page">
+  <view class="title">找一找</view>
+  <view class="subtitle">标题、正文、标签都能搜。</view>
+  <view class="searchbar">
+    <input value="{{query}}" placeholder="搜索标题、正文、待办或标签" confirm-type="search" bindinput="onQuery" />
+    <view wx:if="{{query || tag}}" bindtap="clearQuery">清除</view>
+  </view>
+  <view class="tags">
+    <view class="tag {{item === tag ? 'on' : ''}}" wx:for="{{tags}}" wx:key="*this" data-tag="{{item}}" bindtap="chooseTag">#{{item}}</view>
+  </view>
+  <view class="section"><text>{{heading}}</text></view>
+  <!-- 当前筛选的请求状态与匹配结果分开显示。 -->
+  <view class="empty" wx:if="{{loading}}">正在读取搜索结果…</view>
+  <view class="empty" wx:elif="{{loadError}}">
+    {{loadError}}<text class="link" bindtap="retry">重试</text>
+  </view>
+  <block wx:else>
+    <view class="empty" wx:if="{{notes.length === 0}}">{{emptyText}}</view>
+    <note-item wx:for="{{notes}}" wx:key="id" note="{{item}}" bind:open="openNote" />
+  </block>
+</view>

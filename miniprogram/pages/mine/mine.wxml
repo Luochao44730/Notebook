@@ -1,0 +1,35 @@
+<!-- 我的：登录状态、阅读字号、帮助和最近删除入口。 -->
+<view class="page">
+  <view class="title">我的</view>
+  <view class="subtitle">{{kind === 'guest' ? '登录并认领后，换设备也能查看笔记。' : '笔记随微信账号同步。'}}</view>
+  <view class="account" wx:if="{{kind}}">
+    <view class="avatar">{{kind === 'guest' ? '客' : '微'}}</view>
+    <view>
+      <text>{{kind === 'guest' ? '游客 · 仅本机可访问' : '已登录 · 微信账号'}}</text>
+    </view>
+  </view>
+  <button wx:if="{{kind === 'guest'}}" class="button secondary" disabled="{{busy}}" bindtap="claim">微信登录并认领</button>
+  <button wx:if="{{kind === 'wechat'}}" class="button secondary" disabled="{{busy}}" bindtap="logout">退出登录</button>
+  <view class="card" wx:if="{{ready}}">
+    <view class="card-title">正文字号</view>
+    <view class="sizes">
+      <view class="size {{fontSize === item.value ? 'on' : ''}}" wx:for="{{sizes}}" wx:key="value" data-value="{{item.value}}" bindtap="chooseSize">{{item.label}}</view>
+    </view>
+    <view class="sample {{fontSize}}">溪边的光很安静。</view>
+  </view>
+  <view class="row" bindtap="toggleHelp">
+    <text>使用帮助</text><text>{{helpOpen ? '收起' : '展开'}}</text>
+  </view>
+  <view class="panel" wx:if="{{helpOpen}}">
+    <view>打开小程序，点「写一条」即可开始。</view>
+    <view>不选文件夹时，笔记会留在收件箱。</view>
+    <view>搜索可以同时查找标题、正文、待办和标签。</view>
+  </view>
+  <view class="row" bindtap="toggleData">
+    <text>数据说明</text><text>{{dataOpen ? '收起' : '展开'}}</text>
+  </view>
+  <view class="panel" wx:if="{{dataOpen}}">已保存的笔记写入服务器数据库。游客在认领前，只有本机凭证能访问，清除小程序数据后无法认领。用微信认领后，换一台手机登录同一个微信可以继续查看。</view>
+  <view class="row" bindtap="openDeleted">
+    <text>最近删除</text><text>›</text>
+  </view>
+</view>

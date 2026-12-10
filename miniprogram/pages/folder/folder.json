@@ -1,0 +1,5 @@
+{
+  "usingComponents": {
+    "note-item": "/components/note-item/note-item"
+  }
+}

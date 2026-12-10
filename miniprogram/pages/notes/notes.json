@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "落笔记事本",
+  "usingComponents": {
+    "note-item": "/components/note-item/note-item"
+  }
+}

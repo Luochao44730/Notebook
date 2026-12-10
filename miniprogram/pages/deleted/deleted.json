@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "最近删除",
+  "usingComponents": {
+    "note-item": "/components/note-item/note-item"
+  }
+}

@@ -1,0 +1,4 @@
+/* 连接失败时的操作留在列表区域，不另开无底部栏的页面。 */
+.connect-action { display: block; margin-top: 24rpx; }
+.privacy { margin-top: 24rpx; color: #65665b; }
+.panel { margin-top: 16rpx; color: #65665b; }

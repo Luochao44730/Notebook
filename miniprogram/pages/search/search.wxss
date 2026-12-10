@@ -1,0 +1,29 @@
+/* 搜索框和标签使用相邻外边距，选中标签用柿红标识。 */
+.searchbar {
+  display: flex;
+  align-items: center;
+  min-height: 80rpx;
+  margin-top: 32rpx;
+  padding: 0 20rpx;
+  border: 1rpx solid #dfdbce;
+  border-radius: 18rpx;
+  background: #fffdf6;
+}
+
+.searchbar input { flex: 1; min-height: 80rpx; }
+.searchbar view { margin-left: 12rpx; color: #65665b; font-size: 24rpx; }
+
+.tags { margin-top: 8rpx; }
+.tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 60rpx;
+  margin: 16rpx 16rpx 0 0;
+  padding: 0 16rpx;
+  border: 1rpx solid #dfdbce;
+  border-radius: 14rpx;
+  background: #fffdf6;
+  color: #65665b;
+  font-size: 24rpx;
+}
+.tag.on { border-color: #d2a89a; background: #f3e1d7; color: #993e30; font-weight: 700; }

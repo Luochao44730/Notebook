@@ -1,0 +1,10 @@
+<!-- 笔记列表项：标题、摘要和归属信息由页面传入。 -->
+<view class="note {{note.pinned && showPin ? 'pinned' : ''}}" hover-class="pressed" bindtap="open">
+  <view class="name">
+    <text wx:for="{{note.titleParts}}" wx:key="index" class="{{item.hit ? 'hit' : ''}}">{{item.text}}</text>
+  </view>
+  <view class="excerpt">
+    <text wx:for="{{note.excerptParts}}" wx:key="index" class="{{item.hit ? 'hit' : ''}}">{{item.text}}</text>
+  </view>
+  <text class="meta">{{note.pinned && showPin ? '置顶 · ' : ''}}{{note.meta}}</text>
+</view>

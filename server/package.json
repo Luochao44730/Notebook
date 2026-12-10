@@ -1,0 +1,11 @@
+{
+  "name": "luobi-server",
+  "private": true,
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "mysql2": "^3.11.5"
+  }
+}

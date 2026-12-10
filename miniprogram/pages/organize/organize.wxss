@@ -1,0 +1,4 @@
+/* 收件箱与普通文件夹共用一行结构，用上间距把收件箱和列表分开。 */
+.inbox { margin-top: 36rpx; padding: 20rpx; border: 1rpx solid #d5dacb; border-radius: 24rpx; background: #e6eadb; }
+/* 服务端返回的未归档计数是收件箱标题的次级信息。 */
+.inbox-count { color: #65665b; font-size: 22rpx; }

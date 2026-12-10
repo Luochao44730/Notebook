@@ -1,0 +1,21 @@
+# 落笔独立进程；公网入口由同机的反向代理管理。
+[Unit]
+Description=Luobi Notebook API
+After=network.target mariadb.service
+
+[Service]
+Type=simple
+User=luobi-api
+Group=luobi-api
+WorkingDirectory=/opt/luobi/server
+EnvironmentFile=/etc/luobi/server.env
+ExecStart=/usr/bin/node /opt/luobi/server/src/index.js
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

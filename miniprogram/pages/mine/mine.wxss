@@ -1,0 +1,35 @@
+/* 账号卡片、字号选项和说明面板按页面顺序向下排列。 */
+.account {
+  display: flex;
+  align-items: center;
+  margin-top: 36rpx;
+  margin-bottom: 24rpx;
+}
+
+.account text { font-size: 34rpx; font-weight: 700; }
+
+.hint { margin-top: 16rpx; color: #65665b; font-size: 22rpx; }
+
+.card-title { font-weight: 700; }
+
+.sizes { margin-top: 16rpx; }
+.size {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 140rpx;
+  min-height: 68rpx;
+  margin-right: 16rpx;
+  border: 1rpx solid #d5dacb;
+  border-radius: 14rpx;
+  background: #fffdf6;
+  font-size: 24rpx;
+}
+.size.on { border-color: #993e30; color: #993e30; font-weight: 700; }
+
+.sample { margin-top: 20rpx; }
+.sample.large { font-size: 32rpx; }
+.sample.xlarge { font-size: 38rpx; }
+
+.panel { padding: 8rpx 0 16rpx; color: #65665b; font-size: 24rpx; }
+.panel view + view { margin-top: 8rpx; }

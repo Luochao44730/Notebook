@@ -1,0 +1,53 @@
+<!-- 自定义返回在离开编辑页前等待保存，顶部为微信原生胶囊留白。 -->
+<view class="editor-nav" style="padding-top: {{navTop}}px;">
+  <view class="editor-nav-row" style="height: {{navHeight}}px; padding: 0 {{navSide}}px;">
+    <button class="nav-back" aria-label="返回" bindtap="goBack">‹ 返回</button>
+    <text class="nav-title">{{navTitle}}</text>
+  </view>
+</view>
+<!-- 验证账号并读取笔记后才显示正文；读取失败可重新打开。 -->
+<view wx:if="{{!ready}}" class="editor editor-loading">
+  <text>{{status}}</text>
+  <button wx:if="{{loadFailed}}" class="button secondary load-retry" bindtap="load">重试</button>
+</view>
+<!-- 编辑页：正文优先，文件夹和标签都可以之后再补。 -->
+<view wx:else class="editor {{fontClass}}">
+  <!-- 失败或版本冲突时显示可操作的保存状态。 -->
+  <view class="status-bar">
+    <button wx:if="{{retryable}}" class="save-retry" bindtap="retrySave">{{status}}</button>
+    <text wx:else>{{status}}</text>
+    <button class="button secondary done" disabled="{{actionBusy}}" bindtap="done">完成</button>
+  </view>
+  <textarea class="note-title" maxlength="60" disabled="{{actionBusy}}" auto-height placeholder="标题（可不填）" value="{{title}}" bindinput="onTitle" />
+  <view class="line"></view>
+  <textarea class="body" maxlength="20000" disabled="{{actionBusy}}" auto-height placeholder="记点什么…" value="{{body}}" bindinput="onBody" />
+  <!-- 每项待办独立编辑、勾选或移除。 -->
+  <view class="task" wx:for="{{tasks}}" wx:key="id">
+    <view class="check {{item.done ? 'on' : ''}}" data-index="{{index}}" bindtap="toggleTask">{{item.done ? '✓' : ''}}</view>
+    <input class="task-text {{item.done ? 'done' : ''}}" maxlength="500" disabled="{{actionBusy}}" data-index="{{index}}" value="{{item.text}}" placeholder="写下待办事项" bindinput="onTask" />
+    <view class="remove" data-index="{{index}}" bindtap="removeTask">移除</view>
+  </view>
+  <view class="line"></view>
+  <!-- 没有自建文件夹时直接显示收件箱，不弹出只有一项的选择器。 -->
+  <view class="field">
+    <text>归档</text>
+    <picker wx:if="{{folderOptions.length > 1 || folderUnknown}}" disabled="{{actionBusy}}" class="field-value" mode="selector" range="{{folderOptions}}" range-key="name" value="{{folderIndex}}" bindchange="onFolder">
+      <text>{{folderUnknown ? '原文件夹' : folderOptions[folderIndex].name}} ›</text>
+    </picker>
+    <text wx:else class="field-value">收件箱</text>
+    <view class="folder-action" bindtap="createFolder">＋ 新建文件夹</view>
+  </view>
+  <!-- 标签保持单选；只有点「其它」才打开输入弹窗。 -->
+  <view class="tag-section">
+    <view>标签</view>
+    <view class="tag-options">
+      <view class="tag-option {{!tag ? 'tag-selected' : ''}}" bindtap="chooseTag">不加标签</view>
+      <view class="tag-option {{tag === item ? 'tag-selected' : ''}}" wx:for="{{commonTags}}" wx:key="*this" data-tag="{{item}}" bindtap="chooseTag">{{item}}</view>
+      <view class="tag-option {{customTag ? 'tag-selected' : ''}}" bindtap="editCustomTag">{{customTag ? '其它：' + customTag : '其它'}}</view>
+    </view>
+  </view>
+  <view class="tools">
+    <view bindtap="addTask">添加待办</view>
+    <view bindtap="more">更多</view>
+  </view>
+</view>

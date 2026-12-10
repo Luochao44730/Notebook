@@ -1,0 +1,3 @@
+/* 重命名和删除放在同一行，删除紧随重命名。 */
+.folder-actions { display: flex; }
+.folder-actions .link + .link { margin-left: 28rpx; }

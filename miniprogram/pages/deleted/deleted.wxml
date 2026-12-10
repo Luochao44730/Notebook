@@ -1,0 +1,20 @@
+<!-- 最近删除保留 30 天，恢复或彻底删除都作用在单条笔记上。 -->
+<view class="page">
+  <view class="title">最近删除</view>
+  <view class="subtitle">删除的笔记保留 30 天，到期后自动清除。</view>
+  <!-- 暂时无法读取时保留重试入口，不显示为空。 -->
+  <view class="empty" wx:if="{{loading}}">正在读取最近删除…</view>
+  <view class="empty" wx:elif="{{loadError}}">
+    {{loadError}}<text class="link" bindtap="retry">重试</text>
+  </view>
+  <block wx:else>
+    <view class="empty" wx:if="{{notes.length === 0}}">最近没有删除的笔记。</view>
+    <view class="deleted" wx:for="{{notes}}" wx:key="id">
+      <note-item note="{{item}}" show-pin="{{false}}" />
+      <view class="actions">
+        <view data-id="{{item.id}}" bindtap="restore">恢复</view>
+        <view class="danger" data-id="{{item.id}}" bindtap="remove">彻底删除</view>
+      </view>
+    </view>
+  </block>
+</view>

@@ -1,0 +1,211 @@
+/* 栏目居中，左侧返回与微信原生胶囊各自占据边缘留白。 */
+.editor-nav {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  background: #fbf8ef;
+}
+
+.editor-nav-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.nav-title {
+  overflow: hidden;
+  font-size: 32rpx;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav-back,
+.save-retry {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: #993e30;
+  text-align: left;
+}
+
+.nav-back {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 32rpx;
+  display: flex;
+  align-items: center;
+  font-size: 28rpx;
+}
+
+/* 编辑区把保存状态放在顶部，待办和归档跟在正文后面。 */
+.editor {
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: 24rpx 32rpx 150rpx;
+}
+
+.status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #65665b;
+  font-size: 24rpx;
+}
+
+.done {
+  flex-shrink: 0;
+  margin: 0 0 0 16rpx;
+  min-height: 64rpx;
+  padding: 0 24rpx;
+}
+
+/* 失败文案保持左对齐，较长信息可以换行，完成按钮仍完整可见。 */
+.save-retry {
+  font-size: inherit;
+  line-height: 1.45;
+}
+
+.editor-loading {
+  color: #65665b;
+}
+
+.load-retry {
+  width: 144rpx;
+  margin: 20rpx 0 0;
+}
+
+.note-title,
+.body,
+.task-text {
+  width: 100%;
+  padding: 0;
+  color: #292b23;
+  background: transparent;
+}
+
+.note-title {
+  min-height: 96rpx;
+  margin-top: 28rpx;
+  font-size: 52rpx;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.body {
+  min-height: 180rpx;
+  padding-top: 20rpx;
+  font-size: 28rpx;
+  line-height: 1.75;
+}
+
+.font-large .body { font-size: 32rpx; }
+.font-xlarge .body { font-size: 38rpx; }
+
+.line {
+  margin: 20rpx 0;
+  border-top: 1rpx solid #dfdbce;
+}
+
+.task {
+  display: flex;
+  align-items: center;
+  min-height: 72rpx;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36rpx;
+  height: 36rpx;
+  margin-right: 16rpx;
+  border: 2rpx solid #993e30;
+  border-radius: 8rpx;
+  color: #fffdf6;
+  font-size: 22rpx;
+}
+
+.check.on { background: #993e30; }
+
+.task-text { flex: 1; font-size: 28rpx; }
+.task-text.done { color: #65665b; text-decoration: line-through; }
+
+.remove {
+  margin-left: 12rpx;
+  color: #65665b;
+  font-size: 22rpx;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  min-height: 76rpx;
+  color: #65665b;
+  font-size: 26rpx;
+}
+
+/* 归档名称可以截断，给右侧的新建入口保留完整宽度。 */
+.field-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  margin-left: 16rpx;
+  color: #292b23;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folder-action {
+  flex-shrink: 0;
+  margin-left: 16rpx;
+  padding: 16rpx 0 16rpx 8rpx;
+  color: #993e30;
+}
+
+/* 常用标签可换行，自定义长标签也不溢出编辑区。 */
+.tag-section {
+  margin-top: 12rpx;
+  color: #65665b;
+  font-size: 26rpx;
+}
+
+.tag-options {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.tag-option {
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: 12rpx 12rpx 0 0;
+  padding: 10rpx 18rpx;
+  border: 1rpx solid #dfdbce;
+  border-radius: 16rpx;
+  background: #fffdf6;
+  overflow-wrap: anywhere;
+}
+
+.tag-selected {
+  border-color: #ba8f81;
+  background: #f3e1d7;
+  color: #993e30;
+  font-weight: 700;
+}
+
+.tools {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 16rpx 32rpx calc(16rpx + env(safe-area-inset-bottom));
+  border-top: 1rpx solid #dfdbce;
+  background: #fbf8ef;
+  color: #65665b;
+  font-size: 26rpx;
+}
