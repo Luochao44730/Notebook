@@ -3,6 +3,7 @@ const config = require('./config')
 const KEY = 'luobi.server.session'
 const CLAIM_KEY = 'luobi.server.pending-claim'
 const HOME = '/pages/notes/notes'
+const TABS = ['/pages/pocket/pocket', HOME, '/pages/ledger/ledger', '/pages/organize/organize', '/pages/mine/mine']
 let session = null
 let routing = false
 let starting = null
@@ -13,14 +14,23 @@ function getSession() {
   return session && session.expiresAt > Date.now() ? session : null
 }
 
-// 会话失效后回到带底部栏的笔记页；已经在首页时不重复跳转。
-function goHome() {
-  if (routing) return
+function currentRoute() {
   const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : []
-  if (pages.length && `/${pages[pages.length - 1].route}` === HOME) return
+  return pages.length ? `/${pages[pages.length - 1].route}` : ''
+}
+
+// 从编辑、目录等内页回到笔记；已经在笔记页时不重复跳转。
+function openHome() {
+  if (routing || currentRoute() === HOME) return
   routing = true
   const open = wx.switchTab || wx.reLaunch
   open({ url: HOME, complete: () => { routing = false } })
+}
+
+// 底栏各页独立，笔记会话失效也不打断离线记账或手边操作。
+function goHome() {
+  if (TABS.includes(currentRoute())) return
+  openHome()
 }
 
 function requireSession() {
@@ -142,7 +152,7 @@ function ensureSession() {
 function logout() {
   const token = session && session.token
   clearSession()
-  goHome()
+  openHome()
   return token ? request({ path: '/api/logout', method: 'POST', token, redirectOnUnauthorized: false }).catch(() => {}) : Promise.resolve()
 }
 

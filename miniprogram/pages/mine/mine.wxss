@@ -1,35 +1,120 @@
-/* 账号卡片、字号选项和说明面板按页面顺序向下排列。 */
-.account {
-  display: flex;
-  align-items: center;
-  margin-top: 36rpx;
-  margin-bottom: 24rpx;
+/* 账号卡片在上，统计、设置和说明分组依次向下排列。 */
+.mine { padding-bottom: 64rpx; }
+
+/* 账号卡片沿用首页速记卡的柿红底色，突出当前身份。 */
+.profile {
+  margin-top: 32rpx;
+  padding: 28rpx;
+  border: 1rpx solid #e8cbbd;
+  border-radius: 24rpx;
+  background: #f3e1d7;
+}
+.profile.wechat { border-color: #d5dacb; background: #e6eadb; }
+
+.profile-head { display: flex; align-items: center; }
+.profile .avatar {
+  width: 88rpx;
+  height: 88rpx;
+  margin-right: 20rpx;
+  border-radius: 24rpx;
+  background: #993e30;
+  color: #fffdf6;
+  font-size: 34rpx;
+  font-weight: 700;
+}
+.profile.wechat .avatar { background: #47523d; }
+
+.profile-copy { flex: 1; min-width: 0; }
+.profile-name { font-size: 34rpx; font-weight: 700; line-height: 1.3; }
+.profile-state { margin-top: 4rpx; color: #65665b; font-size: 24rpx; }
+
+.badge {
+  margin-left: 16rpx;
+  padding: 4rpx 16rpx;
+  border-radius: 999rpx;
+  background: #d7ddcb;
+  color: #47523d;
+  font-size: 22rpx;
 }
 
-.account text { font-size: 34rpx; font-weight: 700; }
+.profile-action { margin-top: 24rpx; }
+.profile-tip { margin-top: 12rpx; color: #65665b; font-size: 22rpx; }
 
-.hint { margin-top: 16rpx; color: #65665b; font-size: 22rpx; }
-
-.card-title { font-weight: 700; }
-
-.sizes { margin-top: 16rpx; }
-.size {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 140rpx;
-  min-height: 68rpx;
-  margin-right: 16rpx;
-  border: 1rpx solid #d5dacb;
-  border-radius: 14rpx;
+/* 三项统计等分一行，中间用竖线分隔。 */
+.stats {
+  display: flex;
+  margin-top: 20rpx;
+  padding: 24rpx 0;
+  border: 1rpx solid #dfdbce;
+  border-radius: 24rpx;
   background: #fffdf6;
+}
+.stat { flex: 1; text-align: center; }
+.stat + .stat { border-left: 1rpx solid #dfdbce; }
+.stat-value { font-size: 40rpx; font-weight: 700; line-height: 1.2; }
+.stat-label { margin-top: 4rpx; color: #65665b; font-size: 22rpx; }
+.stats-error { margin-top: 12rpx; color: #65665b; font-size: 24rpx; }
+.stats-error .link { padding: 0; }
+
+/* 分组标题与分组卡片。 */
+.group-title {
+  margin: 40rpx 0 12rpx 8rpx;
+  color: #65665b;
   font-size: 24rpx;
 }
-.size.on { border-color: #993e30; color: #993e30; font-weight: 700; }
+.group {
+  padding: 0 24rpx;
+  border: 1rpx solid #dfdbce;
+  border-radius: 24rpx;
+  background: #fffdf6;
+}
 
-.sample { margin-top: 20rpx; }
+.setting { padding: 24rpx 0; }
+.setting + .setting { border-top: 1rpx solid #ece8dc; }
+.setting-name { font-weight: 700; }
+.setting-hint { margin-top: 12rpx; color: #65665b; font-size: 22rpx; }
+
+/* 分段选项：选中项用柿红描边，与底栏选中色一致。 */
+.segments { display: flex; margin-top: 16rpx; }
+.segment {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 68rpx;
+  border: 1rpx solid #d5dacb;
+  border-radius: 14rpx;
+  background: #fbf8ef;
+  font-size: 24rpx;
+}
+.segment + .segment { margin-left: 16rpx; }
+.segment.on { border-color: #993e30; background: #f3e1d7; color: #993e30; font-weight: 700; }
+
+.sample { margin-top: 20rpx; color: #47523d; }
 .sample.large { font-size: 32rpx; }
 .sample.xlarge { font-size: 38rpx; }
 
-.panel { padding: 8rpx 0 16rpx; color: #65665b; font-size: 24rpx; }
+/* 列表行：左侧标题与说明，右侧箭头或状态文字。 */
+.item {
+  display: flex;
+  align-items: center;
+  min-height: 96rpx;
+}
+.item + .item,
+.panel + .item { border-top: 1rpx solid #ece8dc; }
+.item-copy { flex: 1; min-width: 0; padding: 16rpx 0; }
+.item-hint { margin-top: 4rpx; color: #65665b; font-size: 22rpx; }
+.item-arrow { margin-left: 16rpx; color: #65665b; font-size: 24rpx; }
+
+.panel { padding: 0 0 20rpx; color: #65665b; font-size: 24rpx; }
 .panel view + view { margin-top: 8rpx; }
+
+/* 退出放在最底部，用描边按钮弱化。 */
+.logout {
+  margin-top: 48rpx;
+  border: 1rpx solid #ba8f81;
+  border-radius: 16rpx;
+  background: transparent;
+  color: #993e30;
+  font-size: 28rpx;
+}

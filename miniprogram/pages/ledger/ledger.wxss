@@ -1,0 +1,89 @@
+/* 沿用手边的纸面与本机标记，记账页用柿红、松绿区分收支。 */
+.mast, .local, .toolbar, .switch, .amount-line, .save-line, .period, .tabs, .entry, .stat-line {
+  display: flex;
+  align-items: center;
+}
+.mast, .toolbar { justify-content: space-between; }
+.mast { margin: 6rpx 0 28rpx; }
+.local { color: #536849; font-size: 23rpx; }
+.dot { width: 12rpx; height: 12rpx; margin-right: 10rpx; border-radius: 50%; background: #68875a; }
+.paper, .entries {
+  padding: 0 26rpx;
+  border: 1rpx solid #e7dfd2;
+  border-radius: 26rpx;
+  background: #fffefa;
+  box-shadow: 0 8rpx 24rpx rgba(81, 57, 20, .045);
+}
+.paper { padding-top: 22rpx; padding-bottom: 24rpx; border-top: 7rpx solid #993e30; }
+.paper.income { border-top-color: #37634a; }
+.switch { padding: 6rpx; background: #f3f0e8; border-radius: 20rpx; }
+.choice { min-width: 120rpx; line-height: 60rpx; text-align: center; border-radius: 15rpx; color: #69685e; }
+.choice.active, .expense .save, .expense .fill { background: #993e30; color: #fffefa; font-weight: 700; }
+.income .active, .income .save, .income .fill { background: #37634a; }
+.date, .reset { color: #65665b; padding: 18rpx 0 18rpx 16rpx; font-size: 26rpx; }
+
+/* 金额优先占宽，长金额可在输入框内部滚动，不挤掉清空和保存。 */
+.amount-line { min-height: 124rpx; border-bottom: 2rpx dotted #dfdbce; }
+.currency { margin-right: 16rpx; font-size: 46rpx; font-weight: 600; }
+.amount, .memo, .description { flex: 1; min-width: 0; }
+.ledger .amount { height: 100rpx; font-size: 64rpx; font-weight: 700; }
+.ledger .amount.compact { font-size: 50rpx; }
+.ghost { color: #c1bbae; }
+.categories { display: flex; flex-wrap: wrap; margin: 10rpx -6rpx 0; }
+.category {
+  box-sizing: border-box;
+  width: calc(25% - 12rpx);
+  margin: 12rpx 6rpx 0;
+  line-height: 62rpx;
+  text-align: center;
+  font-size: 26rpx;
+  border-radius: 16rpx;
+  color: #5c5c52;
+  background: #f6f4ee;
+}
+.expense .selected, .expense .badge { background: #f7e4d8; color: #933726; font-weight: 700; }
+.income .selected, .income .badge { background: #dfeddf; color: #326042; font-weight: 700; }
+.save-line { margin-top: 24rpx; }
+.memo { height: 74rpx; font-size: 26rpx; }
+.save { width: auto; min-width: 200rpx; margin: 0 0 0 16rpx; }
+.paper .save[disabled] { background: #ede9df; color: #827c71; }
+.error { margin-top: 12rpx; color: #993e30; font-size: 24rpx; }
+
+/* 月度合计用深色小票，三列等宽且大额数字不溢出。 */
+.overview { margin-top: 28rpx; padding: 14rpx 26rpx 28rpx; background: #303c32; border-radius: 26rpx; color: #fffefa; }
+.month { padding: 12rpx 12rpx 12rpx 0; font-size: 32rpx; font-weight: 700; }
+.return { padding: 10rpx 16rpx; margin-left: 8rpx; border-radius: 12rpx; background: #49594a; font-size: 23rpx; }
+.quantity { margin-left: auto; color: #d2d9ce; font-size: 23rpx; }
+.totals { display: flex; margin-top: 12rpx; border-top: 2rpx dashed #596657; padding-top: 20rpx; }
+.metric { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }
+.metric + .metric { margin-left: 14rpx; }
+.metric view { margin-bottom: 6rpx; font-size: 23rpx; color: #d2d9ce; }
+.metric text { font-size: 32rpx; font-weight: 700; }
+/* 当任一金额过长时，三项一起切换到左右对齐的整行。 */
+.totals.stacked { display: block; }
+.stacked .metric { display: flex; align-items: center; justify-content: space-between; }
+.stacked .metric + .metric { margin: 12rpx 0 0; }
+.stacked .metric view { margin-bottom: 0; }
+.tabs { margin-top: 22rpx; }
+.tab { padding: 18rpx 0; border-bottom: 5rpx solid transparent; color: #65665b; }
+.tab + .tab { margin-left: 44rpx; }
+.tab.current { border-color: #993e30; color: #292b23; font-weight: 700; }
+
+/* 每日分组内用细线分隔，金额与操作提示始终保留在右侧。 */
+.day-label, .footnote, .remark, .percent { font-size: 24rpx; color: #716e61; }
+.day-label { margin: 25rpx 0 12rpx; }
+.entry { min-height: 108rpx; }
+.entry + .entry { border-top: 1rpx solid #e7dfd2; }
+.badge { width: 60rpx; line-height: 60rpx; text-align: center; font-size: 26rpx; border-radius: 18rpx; margin-right: 20rpx; }
+.remark { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.price { margin-left: 10rpx; font-weight: 700; font-size: 32rpx; }
+.expense .price { color: #993e30; }
+.income .price { color: #37634a; }
+.more { padding-left: 20rpx; color: #827c71; letter-spacing: 3rpx; }
+.load { text-align: center; padding: 24rpx; color: #993e30; }
+.stat { margin-top: 30rpx; }
+.percent { margin-left: 14rpx; }
+.sum { margin-left: auto; font-weight: 700; }
+.track, .fill { height: 12rpx; border-radius: 8rpx; }
+.track { margin-top: 12rpx; background: #eae6da; }
+.footnote { margin: 32rpx 12rpx 0; line-height: 1.7; }

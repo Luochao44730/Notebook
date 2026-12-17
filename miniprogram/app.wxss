@@ -42,6 +42,7 @@ button::after { border: none; }
 
 .section button,
 .link {
+  width: auto;
   margin: 0;
   padding: 12rpx 0 12rpx 16rpx;
   border: 0;
@@ -75,51 +76,24 @@ button::after { border: none; }
   color: #993e30;
 }
 
-.capture {
-  position: relative;
-  overflow: hidden;
-  margin-top: 32rpx;
-  padding: 28rpx;
-  border: 1rpx solid #e8cbbd;
-  border-radius: 24rpx;
-  background: #f3e1d7;
-}
-
-.capture .eyebrow {
-  color: #993e30;
-  font-size: 20rpx;
-  font-weight: 700;
-  letter-spacing: 2rpx;
-}
-
-.capture .prompt {
-  margin: 8rpx 0 20rpx;
-  font-size: 40rpx;
-  font-weight: 700;
-  line-height: 1.25;
-}
-
-.capture .button {
-  width: 180rpx;
-}
-
+/* 笔记库、搜索和目录共用纸卡，置顶用左侧色签区分。 */
 .note {
   display: block;
+  box-sizing: border-box;
   width: 100%;
-  margin: 0;
-  padding: 22rpx 0;
-  border-bottom: 1rpx solid #dfdbce;
-  background: transparent;
+  margin: 22rpx 0 0;
+  padding: 26rpx;
+  border: 1rpx solid #e7dfd2;
+  border-radius: 22rpx;
+  background: #fffefa;
   text-align: left;
   line-height: 1.45;
 }
 
 .note.pinned {
-  margin-top: 12rpx;
-  padding: 22rpx;
-  border: 1rpx solid #d5dacb;
-  border-radius: 20rpx;
-  background: #e6eadb;
+  border-color: #d7e1c8;
+  border-left: 8rpx solid #68875a;
+  background: #edf2e4;
 }
 
 .note .name,
@@ -148,7 +122,8 @@ button::after { border: none; }
 
 .note .meta {
   display: block;
-  margin-top: 8rpx;
+  margin-top: 16rpx;
+  overflow-wrap: anywhere;
 }
 
 .hit {
@@ -184,6 +159,7 @@ button::after { border: none; }
 
 .folder {
   display: flex;
+  box-sizing: border-box;
   align-items: center;
   width: 100%;
   min-height: 104rpx;
@@ -210,6 +186,7 @@ button::after { border: none; }
 .folder .copy {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .folder .copy text,

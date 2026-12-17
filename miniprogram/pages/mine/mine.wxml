@@ -1,35 +1,114 @@
-<!-- 我的：登录状态、阅读字号、帮助和最近删除入口。 -->
-<view class="page">
+<!-- 我的：账号、笔记概况、阅读设置、数据与帮助，从上到下按使用频率排列。 -->
+<view class="page mine">
   <view class="title">我的</view>
-  <view class="subtitle">{{kind === 'guest' ? '登录并认领后，换设备也能查看笔记。' : '笔记随微信账号同步。'}}</view>
-  <view class="account" wx:if="{{kind}}">
-    <view class="avatar">{{kind === 'guest' ? '客' : '微'}}</view>
-    <view>
-      <text>{{kind === 'guest' ? '游客 · 仅本机可访问' : '已登录 · 微信账号'}}</text>
+
+  <!-- 账号卡片：未连接、游客、微信三种状态各给一个主要操作。 -->
+  <view class="profile {{kind}}">
+    <view class="profile-head">
+      <view class="avatar">{{kind === 'wechat' ? '微' : kind === 'guest' ? '客' : '—'}}</view>
+      <view class="profile-copy">
+        <view class="profile-name">{{kind === 'wechat' ? '微信账号' : kind === 'guest' ? '游客' : '未连接'}}</view>
+        <view class="profile-state">{{kind === 'wechat' ? '笔记已随微信同步，换手机也能看' : kind === 'guest' ? '笔记已存到服务器，仅本机可以访问' : '连接笔记服务后才能读写笔记'}}</view>
+      </view>
+      <view wx:if="{{kind === 'wechat'}}" class="badge">已同步</view>
+    </view>
+    <button wx:if="{{kind === 'guest'}}" class="button profile-action" disabled="{{busy}}" loading="{{busy}}" bindtap="claim">微信登录并认领</button>
+    <view wx:if="{{kind === 'guest'}}" class="profile-tip">只认领游客笔记，不会上传手边卡片或账目。</view>
+    <button wx:if="{{!kind}}" class="button profile-action" disabled="{{connecting}}" loading="{{connecting}}" bindtap="connect">连接笔记服务</button>
+  </view>
+
+  <!-- 笔记概况：数量都以服务器为准，读取失败显示占位。 -->
+  <view wx:if="{{kind}}" class="stats">
+    <view class="stat">
+      <view class="stat-value">{{stats.notes}}</view>
+      <view class="stat-label">笔记</view>
+    </view>
+    <view class="stat">
+      <view class="stat-value">{{stats.folders}}</view>
+      <view class="stat-label">文件夹</view>
+    </view>
+    <view class="stat" bindtap="openDeleted">
+      <view class="stat-value">{{stats.deleted}}</view>
+      <view class="stat-label">最近删除</view>
     </view>
   </view>
-  <button wx:if="{{kind === 'guest'}}" class="button secondary" disabled="{{busy}}" bindtap="claim">微信登录并认领</button>
-  <button wx:if="{{kind === 'wechat'}}" class="button secondary" disabled="{{busy}}" bindtap="logout">退出登录</button>
-  <view class="card" wx:if="{{ready}}">
-    <view class="card-title">正文字号</view>
-    <view class="sizes">
-      <view class="size {{fontSize === item.value ? 'on' : ''}}" wx:for="{{sizes}}" wx:key="value" data-value="{{item.value}}" bindtap="chooseSize">{{item.label}}</view>
+  <view wx:if="{{statsError}}" class="stats-error">概况读取失败，<text class="link" bindtap="retryStats">重试</text></view>
+
+  <!-- 阅读设置：字号与列表排序都写入账号设置。 -->
+  <block wx:if="{{ready}}">
+    <view class="group-title">阅读与排序</view>
+    <view class="group">
+      <view class="setting">
+        <view class="setting-name">正文字号</view>
+        <view class="segments">
+          <view class="segment {{fontSize === item.value ? 'on' : ''}}" wx:for="{{sizes}}" wx:key="value" data-value="{{item.value}}" bindtap="chooseSize">{{item.label}}</view>
+        </view>
+        <view class="sample {{fontSize}}">溪边的光很安静，适合慢慢写。</view>
+      </view>
+      <view class="setting">
+        <view class="setting-name">笔记排序</view>
+        <view class="segments">
+          <view class="segment {{sort === item.value ? 'on' : ''}}" wx:for="{{sorts}}" wx:key="value" data-value="{{item.value}}" bindtap="chooseSort">{{item.label}}</view>
+        </view>
+        <view class="setting-hint">置顶笔记始终排在最前。</view>
+      </view>
     </view>
-    <view class="sample {{fontSize}}">溪边的光很安静。</view>
+  </block>
+
+  <!-- 数据与隐私：回收站入口和数据去向说明。 -->
+  <view class="group-title">数据与隐私</view>
+  <view class="group">
+    <!-- 本机账本与手边卡都不参与笔记账号认领。 -->
+    <view class="item static">
+      <view class="item-copy">
+        <view>手边与记账 · 仅在本机</view>
+        <view class="item-hint">退出笔记账号后卡片和账目仍可见。清除小程序数据会丢失本机卡片和账目。</view>
+      </view>
+    </view>
+    <view wx:if="{{kind}}" class="item" bindtap="openDeleted">
+      <view class="item-copy">
+        <view>最近删除</view>
+        <view class="item-hint">删除的笔记保留 30 天，可恢复</view>
+      </view>
+      <view class="item-arrow">›</view>
+    </view>
+    <view class="item" bindtap="toggleData">
+      <view class="item-copy"><view>数据存在哪里</view></view>
+      <view class="item-arrow">{{dataOpen ? '收起' : '展开'}}</view>
+    </view>
+    <view wx:if="{{dataOpen}}" class="panel">
+      <view>账目只保存在本机，不读取支付账单，不会上传，换设备无法同步。</view>
+      <view>手边卡片只在点「存为笔记」并确认后上传，之后两份内容独立修改。</view>
+      <view>只有服务器确认写入后，笔记才显示「已保存」。</view>
+      <view>游客认领前只能在本机访问；清除小程序数据后无法再认领。</view>
+      <view>用微信认领后，换一台手机登录同一个微信可以继续查看。</view>
+    </view>
+    <view class="item" bindtap="openPrivacy">
+      <view class="item-copy"><view>隐私保护指引</view></view>
+      <view class="item-arrow">›</view>
+    </view>
   </view>
-  <view class="row" bindtap="toggleHelp">
-    <text>使用帮助</text><text>{{helpOpen ? '收起' : '展开'}}</text>
+
+  <!-- 帮助与版本。 -->
+  <view class="group-title">帮助</view>
+  <view class="group">
+    <view class="item" bindtap="toggleHelp">
+      <view class="item-copy"><view>使用帮助</view></view>
+      <view class="item-arrow">{{helpOpen ? '收起' : '展开'}}</view>
+    </view>
+    <view wx:if="{{helpOpen}}" class="panel">
+      <view>在「手边」输入车位、取件码或清单，点「放到手边」。收起的清单可以再用一份。</view>
+      <view>在「记账」选支出或收入，输入金额后保存。点明细可再记一笔、修改或删除，点月份可查看往月收支。</view>
+      <view>在「笔记」点「写笔记」开始，内容自动保存。点「带到手边」可复制未完成待办。</view>
+      <view>不选文件夹时，笔记会留在收件箱，可在「整理」里归类。</view>
+      <view>笔记页的搜索框可查标题、正文、待办和标签。手边卡片在首页单独搜索。</view>
+    </view>
+    <view wx:if="{{version}}" class="item static">
+      <view class="item-copy"><view>当前版本</view></view>
+      <view class="item-arrow">{{version}}</view>
+    </view>
   </view>
-  <view class="panel" wx:if="{{helpOpen}}">
-    <view>打开小程序，点「写一条」即可开始。</view>
-    <view>不选文件夹时，笔记会留在收件箱。</view>
-    <view>搜索可以同时查找标题、正文、待办和标签。</view>
-  </view>
-  <view class="row" bindtap="toggleData">
-    <text>数据说明</text><text>{{dataOpen ? '收起' : '展开'}}</text>
-  </view>
-  <view class="panel" wx:if="{{dataOpen}}">已保存的笔记写入服务器数据库。游客在认领前，只有本机凭证能访问，清除小程序数据后无法认领。用微信认领后，换一台手机登录同一个微信可以继续查看。</view>
-  <view class="row" bindtap="openDeleted">
-    <text>最近删除</text><text>›</text>
-  </view>
+
+  <!-- 退出只对微信账号开放，放在页面最下方避免误触。 -->
+  <button wx:if="{{kind === 'wechat'}}" class="logout" disabled="{{busy}}" bindtap="logout">退出登录</button>
 </view>

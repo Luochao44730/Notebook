@@ -18,36 +18,46 @@
     <text wx:else>{{status}}</text>
     <button class="button secondary done" disabled="{{actionBusy}}" bindtap="done">完成</button>
   </view>
-  <textarea class="note-title" maxlength="60" disabled="{{actionBusy}}" auto-height placeholder="标题（可不填）" value="{{title}}" bindinput="onTitle" />
-  <view class="line"></view>
-  <textarea class="body" maxlength="20000" disabled="{{actionBusy}}" auto-height placeholder="记点什么…" value="{{body}}" bindinput="onBody" />
-  <!-- 每项待办独立编辑、勾选或移除。 -->
-  <view class="task" wx:for="{{tasks}}" wx:key="id">
-    <view class="check {{item.done ? 'on' : ''}}" data-index="{{index}}" bindtap="toggleTask">{{item.done ? '✓' : ''}}</view>
-    <input class="task-text {{item.done ? 'done' : ''}}" maxlength="500" disabled="{{actionBusy}}" data-index="{{index}}" value="{{item.text}}" placeholder="写下待办事项" bindinput="onTask" />
-    <view class="remove" data-index="{{index}}" bindtap="removeTask">移除</view>
-  </view>
-  <view class="line"></view>
-  <!-- 没有自建文件夹时直接显示收件箱，不弹出只有一项的选择器。 -->
-  <view class="field">
-    <text>归档</text>
-    <picker wx:if="{{folderOptions.length > 1 || folderUnknown}}" disabled="{{actionBusy}}" class="field-value" mode="selector" range="{{folderOptions}}" range-key="name" value="{{folderIndex}}" bindchange="onFolder">
-      <text>{{folderUnknown ? '原文件夹' : folderOptions[folderIndex].name}} ›</text>
-    </picker>
-    <text wx:else class="field-value">收件箱</text>
-    <view class="folder-action" bindtap="createFolder">＋ 新建文件夹</view>
-  </view>
-  <!-- 标签保持单选；只有点「其它」才打开输入弹窗。 -->
-  <view class="tag-section">
-    <view>标签</view>
-    <view class="tag-options">
-      <view class="tag-option {{!tag ? 'tag-selected' : ''}}" bindtap="chooseTag">不加标签</view>
-      <view class="tag-option {{tag === item ? 'tag-selected' : ''}}" wx:for="{{commonTags}}" wx:key="*this" data-tag="{{item}}" bindtap="chooseTag">{{item}}</view>
-      <view class="tag-option {{customTag ? 'tag-selected' : ''}}" bindtap="editCustomTag">{{customTag ? '其它：' + customTag : '其它'}}</view>
+  <!-- 书写区优先展示正文和清单，归档信息按需展开。 -->
+  <view class="sheet">
+    <textarea class="note-title" maxlength="60" disabled="{{actionBusy}}" auto-height placeholder="标题（可不填）" value="{{title}}" bindinput="onTitle" />
+    <view class="line"></view>
+    <textarea class="body" maxlength="20000" disabled="{{actionBusy}}" auto-height placeholder="记点什么…" value="{{body}}" bindinput="onBody" />
+    <!-- 每项待办独立编辑、勾选或移除。 -->
+    <view class="task" wx:for="{{tasks}}" wx:key="id">
+      <view class="check {{item.done ? 'on' : ''}}" data-index="{{index}}" bindtap="toggleTask">{{item.done ? '✓' : ''}}</view>
+      <input class="task-text {{item.done ? 'done' : ''}}" maxlength="500" disabled="{{actionBusy}}" data-index="{{index}}" value="{{item.text}}" placeholder="写下待办事项" bindinput="onTask" />
+      <view class="remove" data-index="{{index}}" bindtap="removeTask">移除</view>
     </view>
   </view>
+  <view class="filing" bindtap="toggleOrganize">
+    <text class="field-value">{{folderUnknown ? '原文件夹' : folderOptions[folderIndex].name}}{{tag ? ' · #' + tag : ''}}</text>
+    <text class="folder-action">{{organizeOpen ? '收起' : '归档与标签'}}</text>
+  </view>
+  <view wx:if="{{organizeOpen}}" class="filing-options">
+    <!-- 没有自建文件夹时直接显示收件箱，不弹出只有一项的选择器。 -->
+    <view class="field">
+      <text>归档</text>
+      <picker wx:if="{{folderOptions.length > 1 || folderUnknown}}" disabled="{{actionBusy}}" class="field-value" mode="selector" range="{{folderOptions}}" range-key="name" value="{{folderIndex}}" bindchange="onFolder">
+        <text>{{folderUnknown ? '原文件夹' : folderOptions[folderIndex].name}} ›</text>
+      </picker>
+      <text wx:else class="field-value">收件箱</text>
+      <view class="folder-action" bindtap="createFolder">＋ 新建文件夹</view>
+    </view>
+    <!-- 标签保持单选；只有点「其它」才打开输入弹窗。 -->
+    <view class="tag-section">
+      <view>标签</view>
+      <view class="tag-options">
+        <view class="tag-option {{!tag ? 'tag-selected' : ''}}" bindtap="chooseTag">不加标签</view>
+        <view class="tag-option {{tag === item ? 'tag-selected' : ''}}" wx:for="{{commonTags}}" wx:key="*this" data-tag="{{item}}" bindtap="chooseTag">{{item}}</view>
+        <view class="tag-option {{customTag ? 'tag-selected' : ''}}" bindtap="editCustomTag">{{customTag ? '其它：' + customTag : '其它'}}</view>
+      </view>
+    </view>
+  </view>
+  <!-- 长笔记不必滚回清单末尾即可带出未完成项。 -->
   <view class="tools">
-    <view bindtap="addTask">添加待办</view>
-    <view bindtap="more">更多</view>
+    <view bindtap="addTask">＋ 添加待办</view>
+    <view wx:if="{{tasks.length}}" class="bring" bindtap="takeList">带到手边 ↗</view>
+    <view bindtap="more">更多操作 •••</view>
   </view>
 </view>

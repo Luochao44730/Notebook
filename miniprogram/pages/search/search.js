@@ -47,6 +47,7 @@ Page({
     this.searchSequence = sequence
     if (!requireSession()) {
       this.resetSearch()
+      this.setData({ loadError: '请先连接笔记服务。' })
       return
     }
     const query = this.data.query.trim()
@@ -82,6 +83,7 @@ Page({
       this.tagsRead = null
       if (error.status === 401) {
         this.resetSearch()
+        this.setData({ loadError: '请先连接笔记服务。' })
         return
       }
       this.setData({ loading: false, loadError: '搜索结果读取失败，请重试。' })

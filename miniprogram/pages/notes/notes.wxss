@@ -1,3 +1,21 @@
+/* 标题与写作动作并排，搜索和筛选始终限定在当前账号。 */
+.library, .lookup { display: flex; align-items: center; }
+.library { justify-content: space-between; }
+.write { margin: 0; width: auto; }
+.lookup {
+  margin-top: 32rpx;
+  padding: 22rpx 26rpx;
+  background: #ede9df;
+  border-radius: 22rpx;
+  color: #65665b;
+  font-size: 26rpx;
+}
+.glass { width: 36rpx; height: 36rpx; margin-right: 14rpx; }
+.scope { padding: 14rpx 0; border-bottom: 5rpx solid transparent; color: #716e61; font-weight: 400; }
+.scope + .scope { margin-left: 36rpx; }
+.scope.selected { border-color: #993e30; color: #292b23; font-weight: 700; }
+.section .sort { margin-left: auto; }
+
 /* 连接失败时的操作留在列表区域，不另开无底部栏的页面。 */
 .connect-action { display: block; margin-top: 24rpx; }
 .privacy { margin-top: 24rpx; color: #65665b; }

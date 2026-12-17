@@ -1,7 +1,7 @@
 <!-- 整理页：收件箱收纳未归档笔记，普通文件夹可以新建。 -->
 <view class="page">
   <view class="title">整理</view>
-  <view class="subtitle">先放进收件箱，有空再归类。</view>
+  <view class="subtitle">从手边存为笔记的内容，也在收件箱里。</view>
   <view class="folder inbox" bindtap="openInbox">
     <view class="mark">收</view>
     <view class="copy">
@@ -12,7 +12,7 @@
   </view>
   <view class="section">
     <text>文件夹</text>
-    <button bindtap="createFolder" disabled="{{creating}}">＋ 新建文件夹</button>
+    <button bindtap="createFolder" disabled="{{creating || loading || !!loadError}}">＋ 新建文件夹</button>
   </view>
   <!-- 请求失败时不把目录和未归档计数当作零条展示。 -->
   <view class="empty" wx:if="{{loading}}">正在读取文件夹…</view>
@@ -20,9 +20,9 @@
     {{loadError}}<text class="link" bindtap="retry">重试</text>
   </view>
   <block wx:else>
-    <view class="empty" wx:if="{{folders.length === 0}}">还没有文件夹。</view>
+    <view class="empty" wx:if="{{folders.length === 0}}">试试新建「旅行」或「家用清单」。打开笔记，点「归档与标签」就能移入文件夹。</view>
     <view class="folder" wx:for="{{folders}}" wx:key="id" data-id="{{item.id}}" bindtap="openFolder">
-      <view class="mark">夹</view>
+      <view class="mark">{{index + 1}}</view>
       <view class="copy"><text>{{item.name}}</text></view>
       <text class="count">{{item.count}} 条 ›</text>
     </view>

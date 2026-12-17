@@ -1,9 +1,9 @@
 <!-- 搜索页同时按关键词和标签缩小结果。 -->
 <view class="page">
-  <view class="title">找一找</view>
-  <view class="subtitle">标题、正文、标签都能搜。</view>
+  <view class="title">搜索笔记</view>
+  <view class="subtitle">要找本机卡片，请到「手边」搜索。</view>
   <view class="searchbar">
-    <input value="{{query}}" placeholder="搜索标题、正文、待办或标签" confirm-type="search" bindinput="onQuery" />
+    <input focus value="{{query}}" placeholder="搜索标题、正文、待办或标签" confirm-type="search" bindinput="onQuery" />
     <view wx:if="{{query || tag}}" bindtap="clearQuery">清除</view>
   </view>
   <view class="tags">

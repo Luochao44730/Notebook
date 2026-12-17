@@ -1,4 +1,5 @@
 const { request, requireSession, showError, getSession, draftAccountIds } = require('../../api')
+const { makeCard, readCards, writeCards } = require('../../domain/pocket')
 const fonts = { standard: '', large: 'font-large', xlarge: 'font-xlarge' }
 const commonTags = ['工作', '生活', '学习', '灵感', '待办']
 const inbox = { id: '', name: '收件箱' }
@@ -39,6 +40,7 @@ Page({
     tag: '',
     commonTags,
     customTag: '',
+    organizeOpen: false,
     folderId: '',
     folderOptions: [inbox],
     folderIndex: 0,
@@ -226,6 +228,10 @@ Page({
   },
   onTitle(event) { this.patch({ title: event.detail.value }) },
   onBody(event) { this.patch({ body: event.detail.value }) },
+  // 归档不是写笔记的前置步骤，默认只展示当前位置和标签。
+  toggleOrganize() {
+    this.setData({ organizeOpen: !this.data.organizeOpen })
+  },
   // 常用标签直接保存；不加标签时清除笔记上的单个标签。
   chooseTag(event) {
     const tag = event.currentTarget.dataset.tag || ''
@@ -283,6 +289,32 @@ Page({
           if (this.checkAccount(false)) showError('无法创建文件夹', error)
         } finally {
           this.creatingFolder = false
+        }
+      }
+    })
+  },
+  // 只带走未完成项的本机副本，编辑页保留原状态，不通过路由传递笔记正文。
+  takeList() {
+    if (!this.data.ready || this.data.actionBusy || !this.checkAccount()) return
+    const lines = this.form.tasks.filter((item) => !item.done && item.text.trim())
+      .map((item) => `- ${item.text.trim().replace(/[\r\n]+/g, ' ')}`)
+    if (!lines.length) {
+      wx.showToast({ title: '没有未完成的待办', icon: 'none' })
+      return
+    }
+    wx.showModal({
+      title: '把待办带到手边？',
+      content: `复制 ${lines.length} 项到本机，离线可勾选，不会改动原笔记。退出登录后这份副本仍保留在本机。`,
+      confirmText: '复制',
+      confirmColor: '#993e30',
+      success: ({ confirm }) => {
+        if (!confirm || !this.checkAccount()) return
+        try {
+          const card = makeCard(lines.join('\n'), 'list')
+          writeCards(wx, [card, ...readCards(wx)])
+          wx.showToast({ title: '已放到手边', icon: 'none' })
+        } catch (error) {
+          showError('无法复制到手边', error)
         }
       }
     })

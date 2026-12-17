@@ -1,6 +1,8 @@
 {
   "pages": [
+    "pages/pocket/pocket",
     "pages/notes/notes",
+    "pages/ledger/ledger",
     "pages/organize/organize",
     "pages/search/search",
     "pages/mine/mine",
@@ -22,22 +24,28 @@
     "borderStyle": "white",
     "list": [
       {
+        "pagePath": "pages/pocket/pocket",
+        "text": "手边",
+        "iconPath": "assets/pocket.png",
+        "selectedIconPath": "assets/pocket-on.png"
+      },
+      {
         "pagePath": "pages/notes/notes",
         "text": "笔记",
         "iconPath": "assets/note.png",
         "selectedIconPath": "assets/note-on.png"
       },
       {
+        "pagePath": "pages/ledger/ledger",
+        "text": "记账",
+        "iconPath": "assets/ledger.png",
+        "selectedIconPath": "assets/ledger-on.png"
+      },
+      {
         "pagePath": "pages/organize/organize",
         "text": "整理",
         "iconPath": "assets/folder.png",
         "selectedIconPath": "assets/folder-on.png"
-      },
-      {
-        "pagePath": "pages/search/search",
-        "text": "搜索",
-        "iconPath": "assets/search.png",
-        "selectedIconPath": "assets/search-on.png"
       },
       {
         "pagePath": "pages/mine/mine",

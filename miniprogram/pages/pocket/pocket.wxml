@@ -1,0 +1,73 @@
+<!-- 亮码时卸载普通视图，避免输入框、原通知和其它卡片出现在展示画面中。 -->
+<view wx:if="{{display}}" class="display" bindtap="closeDisplay">
+  <text class="display-text {{display.length > 12 ? 'long' : display.length > 7 ? 'compact' : ''}}">{{display}}</text>
+  <text class="close-hint">轻触返回</text>
+</view>
+<view wx:else class="page pocket">
+  <view class="mast">
+    <view class="title">手边</view>
+    <view class="local"><view class="dot"></view>仅在本机 · 离线可用</view>
+  </view>
+  <!-- 直接输入或长按粘贴，手动类型与自动识别共用同一份原文。 -->
+  <view class="paper" wx:if="{{!readFailed}}">
+    <view class="modes">
+      <view wx:for="{{kinds}}" wx:key="id" class="mode {{mode === item.id ? 'selected' : ''}}" data-kind="{{item.id}}" bindtap="selectKind">{{index === 0 ? '自动' : item.name}}</view>
+    </view>
+    <textarea class="quick" value="{{text}}" focus="{{focus}}" maxlength="1000" auto-height cursor-spacing="96" disabled="{{busy}}" bindinput="input" placeholder="{{mode === 'list' ? '每行一项，也可以用顿号分开' : mode === 'park' ? '例如：B2 东区 018，靠近电梯' : mode === 'code' ? '输入取件码，或粘贴取件通知' : '写一句，或长按粘贴取件通知…'}}" placeholder-class="placeholder" />
+    <view class="paper-foot">
+      <view class="hint">{{hint || '不会自动上传'}}</view>
+      <button wx:if="{{editing || text}}" class="quiet" bindtap="cancelEdit" disabled="{{busy}}">{{editing ? '取消' : '清空'}}</button>
+      <button class="button save" bindtap="save" disabled="{{busy || !text}}">{{editing ? '保存修改' : '放到手边'}}</button>
+    </view>
+  </view>
+  <view class="warning" wx:if="{{error}}">{{error}}<text class="link" wx:if="{{readFailed}}" bindtap="loadCards">重试</text></view>
+  <view class="hint" wx:if="{{busy}}">正在存为笔记，请稍候…</view>
+  <block wx:if="{{!readFailed}}">
+    <!-- 不写入示范数据；点示例只填入编辑框，可直接修改。 -->
+    <view wx:if="{{!activeCount && !historyCount}}" class="intro">
+      <view class="intro-title">下次打开，直接用。</view>
+      <view class="intro-copy">点一条例子试试，改成自己的再保存。</view>
+      <view wx:for="{{examples}}" wx:key="*this" class="sample" data-text="{{item}}" bindtap="example">
+        <view class="sample-icon sample-{{index}}">{{index === 0 ? '#' : index === 1 ? 'P' : '✓'}}</view>
+        <view class="sample-body">
+          <view class="sample-title">{{index === 0 ? '到驿站，只亮取件码' : index === 1 ? '回停车场，不翻相册' : '买东西，拿一件勾一件'}}</view>
+          <view class="sample-text">{{item}}</view>
+        </view>
+        <text class="sample-arrow">↗</text>
+      </view>
+    </view>
+    <block wx:else>
+      <view class="shelves">
+        <view class="shelf {{shelf === 'active' ? 'current' : ''}}" data-shelf="active" bindtap="switchShelf">在用 {{activeCount}}</view>
+        <view class="shelf {{shelf === 'history' ? 'current' : ''}}" data-shelf="history" bindtap="switchShelf">已收起 {{historyCount}}</view>
+        <input class="filter" placeholder="搜本机卡片" value="{{query}}" bindinput="search" maxlength="64" />
+      </view>
+      <view wx:if="{{!cards.length}}" class="empty">{{query ? '这一栏没找到，换个词试试。' : shelf === 'history' ? '收起的卡片可以放回手边，清单还能再用一份。' : '手边清空了。想再用一份清单？去「已收起」看看。'}}</view>
+      <!-- 票签只展示当前最有用的字段，原文可在更多中复制或修改。 -->
+      <view wx:for="{{cards}}" wx:key="id" class="ticket {{item.kind}}">
+        <view class="ticket-top">
+          <text class="ticket-label">{{item.name}}</text>
+          <text wx:if="{{item.kind === 'list'}}" class="progress">{{item.remaining ? '还剩 ' + item.remaining + ' 项' : '全部完成'}}</text>
+          <button class="quiet more" aria-label="卡片操作" data-id="{{item.id}}" bindtap="more" disabled="{{busy || editing === item.id}}">•••</button>
+        </view>
+        <block wx:if="{{item.kind === 'list'}}">
+          <view wx:for="{{item.items}}" wx:for-item="task" wx:for-index="pos" wx:key="key" class="line-item {{task.done ? 'checked' : ''}}" data-id="{{item.id}}" data-index="{{pos}}" bindtap="toggle">
+            <view class="box">{{task.done ? '✓' : ''}}</view><text>{{task.text}}</text>
+          </view>
+        </block>
+        <view wx:elif="{{item.kind === 'text'}}" class="plain"><text user-select>{{item.value}}</text></view>
+        <block wx:else>
+          <view class="number" bindtap="enlarge" data-id="{{item.id}}">{{item.value}}</view>
+        </block>
+        <view class="ticket-foot">
+          <button wx:if="{{item.kind === 'park' || item.kind === 'code'}}" class="feature" data-id="{{item.id}}" bindtap="enlarge">{{item.kind === 'code' ? '亮码' : '放大'}}</button>
+          <button wx:if="{{item.kind !== 'list'}}" class="quiet" data-id="{{item.id}}" bindtap="copy">{{item.kind === 'code' ? '复制码' : '复制'}}</button>
+          <button wx:if="{{item.kind === 'list' && item.archived}}" class="feature" data-id="{{item.id}}" bindtap="reuse" disabled="{{busy}}">再用一份</button>
+          <button wx:if="{{item.kind === 'list' && !item.archived}}" class="quiet" data-id="{{item.id}}" bindtap="edit" disabled="{{busy}}">改清单</button>
+          <button class="quiet away" data-id="{{item.id}}" bindtap="archive" disabled="{{busy || editing === item.id}}">{{item.archived ? '放回手边' : '用完收起'}}</button>
+        </view>
+      </view>
+      <view class="footnote">卡片不会自动上传。需要长期保存？点卡片右上角的「•••」存为笔记。</view>
+    </block>
+  </block>
+</view>

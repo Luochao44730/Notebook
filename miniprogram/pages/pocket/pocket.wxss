@@ -1,0 +1,103 @@
+/* 本机提示与标题同排，首屏直接放输入纸，不放宣传横幅。 */
+.mast, .local, .modes, .paper-foot, .sample, .shelves, .ticket-top, .ticket-foot, .line-item {
+  display: flex;
+  align-items: center;
+}
+.mast { justify-content: space-between; margin: 6rpx 0 32rpx; }
+.local { color: #536849; font-size: 23rpx; }
+.dot { width: 12rpx; height: 12rpx; margin-right: 10rpx; border-radius: 50%; background: #68875a; }
+.paper, .ticket {
+  position: relative;
+  padding: 24rpx 28rpx;
+  border: 1rpx solid #e7dfd2;
+  border-radius: 28rpx;
+  background: #fffefa;
+  box-shadow: 0 8rpx 24rpx rgba(81, 57, 20, .045);
+}
+.paper { border-top: 7rpx solid #993e30; }
+.modes { justify-content: space-between; }
+.mode {
+  padding: 12rpx 14rpx;
+  border-radius: 14rpx;
+  color: #68665b;
+  font-size: 25rpx;
+}
+.mode.selected { color: #923a27; background: #f7e6db; font-weight: 700; }
+.quick { width: 100%; min-height: 124rpx; max-height: 340rpx; margin: 30rpx 0 20rpx; font-size: 33rpx; line-height: 1.55; }
+.placeholder { color: #8c887d; }
+.paper-foot { padding-top: 18rpx; border-top: 2rpx dotted #e4ddce; }
+.hint, .progress, .footnote, .sample-text, .intro-copy {
+  color: #716e61;
+  font-size: 24rpx;
+}
+.hint { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.quiet, .feature {
+  width: auto;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0 18rpx;
+  border-radius: 14rpx;
+  background: transparent;
+  color: #655f54;
+  font-size: 26rpx;
+  line-height: 68rpx;
+}
+.save { width: auto; flex-shrink: 0; min-height: 74rpx; margin: 0 0 0 10rpx; }
+.save[disabled] { background: #ede8de; color: #837c71; }
+.warning { padding: 20rpx 0; color: #993e30; font-size: 25rpx; }
+
+/* 空状态用可点选的场景演示，色签与保存后的卡片对应。 */
+.intro { margin: 64rpx 6rpx 0; }
+.intro-title { font-size: 36rpx; font-weight: 700; }
+.intro-copy { margin: 10rpx 0 18rpx; }
+.sample { padding: 26rpx 0; border-bottom: 1rpx solid #e4ddce; }
+.sample-icon {
+  width: 78rpx;
+  height: 78rpx;
+  margin-right: 24rpx;
+  border-radius: 20rpx;
+  background: #f4e3c0;
+  color: #7c5310;
+  text-align: center;
+  font-size: 42rpx;
+  font-weight: 700;
+  line-height: 78rpx;
+}
+.sample-1 { background: #dce8ea; color: #335b66; }
+.sample-2 { background: #e0ead7; color: #3f5b31; }
+.sample-body { flex: 1; }
+.sample-title { font-weight: 600; }
+.sample-text { margin-top: 4rpx; }
+.sample-arrow { color: #993e30; font-size: 36rpx; }
+
+/* 取件、停车和清单使用不同纸色，编号适应长车位名。 */
+.shelves { margin-top: 42rpx; }
+.shelf { padding: 16rpx 0; border-bottom: 5rpx solid transparent; color: #706d61; }
+.shelf + .shelf { margin-left: 34rpx; }
+.shelf.current { color: #292b23; border-bottom-color: #993e30; font-weight: 700; }
+.filter { flex: 1; min-width: 0; max-width: 230rpx; height: 62rpx; padding: 0 20rpx; margin-left: auto; border-radius: 32rpx; background: #ede9df; font-size: 24rpx; }
+.ticket { margin-top: 26rpx; padding-top: 12rpx; }
+.ticket.code { background: #fdf0d2; border-color: #eed6a7; }
+.ticket.park { background: #e3eff0; border-color: #ccdde0; }
+.ticket.list { background: #edf2e4; border-color: #d7e1c8; }
+.ticket-label { font-size: 26rpx; font-weight: 700; }
+.progress { margin-left: 18rpx; }
+.more { margin-left: auto; padding-right: 0; padding-left: 32rpx; letter-spacing: 5rpx; }
+.number { font-size: 60rpx; font-weight: 700; line-height: 1.25; word-break: break-all; font-variant-numeric: tabular-nums; }
+.plain { padding: 0 0 10rpx; white-space: pre-wrap; font-size: 34rpx; word-break: break-all; }
+.ticket-foot { margin-top: 24rpx; padding-top: 16rpx; border-top: 2rpx dashed rgba(69, 63, 45, .18); }
+.feature { background: #30392e; color: white; padding: 0 32rpx; font-weight: 600; }
+.away { margin-left: auto; padding-right: 0; }
+.line-item { min-height: 78rpx; word-break: break-all; font-size: 31rpx; }
+.line-item + .line-item { border-top: 1rpx solid #d9dfd1; }
+.box { flex-shrink: 0; width: 37rpx; height: 37rpx; margin-right: 20rpx; border: 2rpx solid #657c5b; border-radius: 11rpx; text-align: center; line-height: 37rpx; }
+.checked text { color: #6c7366; text-decoration: line-through; }
+.checked .box { color: white; background: #52684a; }
+.footnote { margin: 32rpx 14rpx; line-height: 1.7; }
+
+/* 放大视图不展示其余内容，缩短长号码的字号，整页可返回。 */
+.display { min-height: 100vh; display: flex; align-items: center; justify-content: center; flex-direction: column; background: #fff; }
+.display-text { max-width: 92%; font-size: 116rpx; font-weight: 700; color: #151914; text-align: center; word-break: break-all; }
+.display-text.compact { font-size: 72rpx; }
+.display-text.long { font-size: 52rpx; }
+.close-hint { margin-top: 64rpx; color: #777; font-size: 26rpx; }

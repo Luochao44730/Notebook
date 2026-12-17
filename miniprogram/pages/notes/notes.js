@@ -1,9 +1,18 @@
 const { request, requireSession, ensureSession, login, getSession, showError, apiBase } = require('../../api')
 const { presentNote } = require('../../domain/note-view')
 
+// 只保留展示顺序和索引，筛选时不向视图层重复发送整份笔记。
+function visibleRows(notes, scope) {
+  return notes.map(({ id, pinned }, index) => ({ id, index, pinned }))
+    .filter((row) => scope === 'all' || row.pinned)
+}
+
 Page({
   data: {
     notes: [],
+    visible: [],
+    scope: 'all',
+    guest: false,
     sort: 'newest',
     loading: true,
     loadError: '',
@@ -13,7 +22,7 @@ Page({
     claimPending: false,
     privacyOpen: false
   },
-  // 笔记页本身是底部栏首页；没有会话时先在本页连接，不跳到无底栏页面。
+  // 进入笔记库才联网，保持手边首屏可离线使用。
   onShow() {
     if (getSession()) {
       this.setData({ connectError: '', claimPending: false })
@@ -28,7 +37,7 @@ Page({
   async connect() {
     if (this.connecting) return
     this.connecting = true
-    this.setData({ connecting: true, connectError: '', claimPending: false, loading: true, loadError: '' })
+    this.setData({ connecting: true, connectError: '', claimPending: false, loading: true, loadError: '', notes: [], visible: [], scope: 'all' })
     try {
       await ensureSession()
       if (this.unloaded || !getSession()) return
@@ -84,6 +93,7 @@ Page({
     if (!requireSession()) {
       this.setData({
         notes: [],
+        visible: [],
         sort: 'newest',
         loading: false,
         loadError: '',
@@ -96,9 +106,15 @@ Page({
       const sort = savedSort || (await request({ path: '/api/settings' })).sort
       if (this.unloaded || read !== this.notesRead || !requireSession()) return
       const { notes } = await request({ path: '/api/notes', data: { sort } })
-      if (!this.unloaded && read === this.notesRead) this.setData({ sort, notes: notes.map((note) => presentNote(note)) })
+      if (this.unloaded || read !== this.notesRead || !getSession()) return
+      this.setData({
+        sort, guest: getSession().kind === 'guest',
+        notes: notes.map((note) => presentNote(note)),
+        visible: visibleRows(notes, this.data.scope)
+      })
     } catch (error) {
       if (!this.unloaded && read === this.notesRead) {
+        this.setData({ visible: [] })
         this.setData(error.status === 401 ? {
           notes: [],
           loadError: '',
@@ -115,9 +131,18 @@ Page({
   retry() {
     return this.loadNotes()
   },
+  // 置顶筛选不修改服务器排序；搜索使用独立页面，返回保留当前筛选。
+  filterNotes(event) {
+    const scope = event.currentTarget.dataset.scope
+    this.setData({ scope, visible: visibleRows(this.data.notes, scope) })
+  },
+  openSearch() {
+    if (requireSession()) wx.navigateTo({ url: '/pages/search/search' })
+  },
   // 新建和打开编辑器前均需确认会话仍有效。
   create() {
     if (!requireSession()) return
+    this.setData({ scope: 'all', visible: visibleRows(this.data.notes, 'all') })
     wx.navigateTo({ url: '/pages/editor/editor' })
   },
   openNote(event) {
@@ -139,7 +164,7 @@ Page({
       if (this.unloaded) return
       if (error.status === 401) {
         this.notesRead = (this.notesRead || 0) + 1
-        this.setData({ notes: [], sort: 'newest', loading: false, loadError: '' })
+        this.setData({ notes: [], visible: [], sort: 'newest', loading: false, loadError: '' })
         return
       }
       showError('无法切换排序', error)

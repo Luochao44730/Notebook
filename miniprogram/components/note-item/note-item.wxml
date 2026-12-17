@@ -1,9 +1,10 @@
 <!-- 笔记列表项：标题、摘要和归属信息由页面传入。 -->
 <view class="note {{note.pinned && showPin ? 'pinned' : ''}}" hover-class="pressed" bindtap="open">
-  <view class="name">
+  <!-- 速记不强求标题，直接突出有内容的摘要，搜索高亮仍按原片段渲染。 -->
+  <view class="name" wx:if="{{note.title !== '无标题笔记' || note.excerpt === '暂无正文'}}">
     <text wx:for="{{note.titleParts}}" wx:key="index" class="{{item.hit ? 'hit' : ''}}">{{item.text}}</text>
   </view>
-  <view class="excerpt">
+  <view wx:if="{{note.excerpt !== '暂无正文'}}" class="{{note.title === '无标题笔记' ? 'name' : 'excerpt'}}">
     <text wx:for="{{note.excerptParts}}" wx:key="index" class="{{item.hit ? 'hit' : ''}}">{{item.text}}</text>
   </view>
   <text class="meta">{{note.pinned && showPin ? '置顶 · ' : ''}}{{note.meta}}</text>

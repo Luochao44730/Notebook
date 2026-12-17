@@ -1,15 +1,11 @@
-<!-- 首页先提供速记入口，再按置顶和更新时间列出笔记。 -->
+<!-- 账号笔记和本机手边卡分开查询，顶部保留写作与搜索入口。 -->
 <view class="page">
-  <view class="title">落笔记事本</view>
-  <view class="subtitle">把此刻留在这里。</view>
-  <view class="capture">
-    <view class="eyebrow">QUICK CAPTURE</view>
-    <view class="prompt">此刻想记点什么？</view>
-    <view class="button" bindtap="create">写一条</view>
-  </view>
-  <view class="section">
-    <text>最近笔记</text>
-    <button bindtap="toggleSort" disabled="{{loading || sorting || !!loadError}}">{{sort === 'oldest' ? '最早更新 ↑' : '最近更新 ↓'}}</button>
+  <view class="library">
+    <view>
+      <view class="title">笔记</view>
+      <view class="subtitle" wx:if="{{!loading && !connecting && !connectError && !loadError}}">{{guest ? '游客笔记' : '微信账号'}} · {{notes.length}} 条</view>
+    </view>
+    <button class="button write" disabled="{{connecting || !!connectError || loading}}" bindtap="create">＋ 写笔记</button>
   </view>
   <!-- 连接、读取失败和真正的空列表分别展示，页面始终留在底部栏内。 -->
   <view class="empty" wx:if="{{connecting}}">正在连接笔记服务…</view>
@@ -25,7 +21,17 @@
     {{loadError}}<text class="link" bindtap="retry">重试</text>
   </view>
   <block wx:else>
-    <view class="empty" wx:if="{{notes.length === 0}}">还没有笔记，随手写下一句吧。</view>
-    <note-item wx:for="{{notes}}" wx:key="id" note="{{item}}" bind:open="openNote" />
+    <view class="lookup" bindtap="openSearch">
+      <image class="glass" src="/assets/search.png" />
+      <text>搜索标题、正文、待办或标签</text>
+    </view>
+    <view class="section">
+      <view class="scope {{scope === 'all' ? 'selected' : ''}}" data-scope="all" bindtap="filterNotes">全部</view>
+      <view class="scope {{scope === 'pinned' ? 'selected' : ''}}" data-scope="pinned" bindtap="filterNotes">置顶</view>
+      <button class="sort" bindtap="toggleSort" disabled="{{sorting}}">{{sort === 'oldest' ? '最早更新 ↑' : '最近更新 ↓'}}</button>
+    </view>
+    <view class="empty" wx:if="{{!notes.length}}">点「写笔记」开始长文，或从手边卡片的「•••」选择「存为笔记」。</view>
+    <view class="empty" wx:elif="{{!visible.length}}">还没有置顶笔记。打开一条笔记，在「更多操作」里置顶。</view>
+    <note-item wx:for="{{visible}}" wx:key="id" note="{{notes[item.index]}}" bind:open="openNote" />
   </block>
 </view>
