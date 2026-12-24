@@ -1,5 +1,6 @@
 // 笔记和待办在同一事务读写；版本覆盖全部对笔记的实质修改。
 const { fail, json, text, ownedFolder } = require('./common')
+const { normalizeRich, plainText, imageIds, checkImages, replaceImageRefs } = require('./rich-notes')
 
 const RETENTION = 30 * 24 * 60 * 60 * 1000
 const EXPIRED = 'deleted_at > 0 AND deleted_at <= ?'
@@ -29,6 +30,7 @@ function createNotes({ pool, transaction, now, id }) {
     }
     const content = normalize(body)
     if (!hasContent(content)) return json(200, { saved: false })
+    const images = await checkImages(db, accountId, content.richDelta)
     const folderId = await ownedFolder(db, accountId, content.folderId)
     const noteId = id('n')
     const time = now()
@@ -38,6 +40,7 @@ function createNotes({ pool, transaction, now, id }) {
       [noteId, accountId, requestId || null, content.title, content.body, content.tag, folderId || null, time, time]
     )
     await writeTasks(db, noteId, content.tasks)
+    if (content.richDelta) await writeRich(db, accountId, noteId, content.richDelta, images)
     return json(200, { saved: true, note: await read(db, accountId, noteId) })
   }
 
@@ -46,7 +49,7 @@ function createNotes({ pool, transaction, now, id }) {
     const current = await requireNote(db, accountId, noteId, true)
     if (version > current.version || (current.deletedAt && version !== current.version)) return conflict(current)
     if (current.deletedAt) noteMissing()
-    const content = normalize(body)
+    const content = normalize(body, current)
     if (!hasContent(content)) {
       if (version !== current.version) return conflict(current)
       return json(200, { saved: false, kept: true, note: current })
@@ -54,6 +57,8 @@ function createNotes({ pool, transaction, now, id }) {
     // 只接受等价的旧版本重试；当归属也发生变化时不能把旧输入解析成收件箱。
     if (sameContent(current, content)) return json(200, { saved: true, note: current })
     if (version !== current.version) return conflict(current)
+    const richChanged = !sameRich(current.richDelta, content.richDelta)
+    const images = richChanged ? await checkImages(db, accountId, content.richDelta) : []
     const folderId = await ownedFolder(db, accountId, content.folderId)
     await db.execute(
       'UPDATE notes SET title = ?, body = ?, tag = ?, folder_id = ?, version = version + 1, updated_at = ? WHERE id = ? AND account_id = ?',
@@ -68,6 +73,7 @@ function createNotes({ pool, transaction, now, id }) {
       })
       await writeTasks(db, noteId, tasks)
     }
+    if (richChanged) await writeRich(db, accountId, noteId, content.richDelta, images)
     return json(200, { saved: true, note: await read(db, accountId, noteId) })
   }
 
@@ -86,6 +92,33 @@ function createNotes({ pool, transaction, now, id }) {
       [Number(pinned), folderId || null, folderId === current.folderId ? current.updatedAt : now(), noteId, accountId]
     )
     return json(200, { ok: true, note: await read(db, accountId, noteId) })
+  }
+
+  // 在账号事务内校验整批的归属、来源和版本；任一无效时不移动任何一条。
+  async function moveFromInbox(db, accountId, body) {
+    if (!Array.isArray(body.notes) || !body.notes.length || body.notes.length > 50) fail(400, '每次请选择 1–50 条笔记')
+    const versions = new Map()
+    for (const note of body.notes) {
+      if (!note || typeof note !== 'object') fail(400, '笔记格式不正确')
+      const id = text(note.id, 32, '笔记编号')
+      if (!id || versions.has(id)) fail(400, '笔记编号为空或重复')
+      versions.set(id, noteVersion(note.version))
+    }
+    const folderId = await ownedFolder(db, accountId, body.folderId)
+    if (!folderId) fail(400, '请选择目标文件夹')
+    const ids = [...versions.keys()]
+    const slots = ids.map(() => '?').join(', ')
+    const where = `WHERE account_id = ? AND folder_id IS NULL AND deleted_at = 0 AND id IN (${slots})`
+    const [current] = await db.execute(`SELECT id, version FROM notes ${where} FOR UPDATE`, [accountId, ...ids])
+    if (current.length !== ids.length || current.some(note => versions.get(note.id) !== Number(note.version))) {
+      fail(409, '笔记已修改或不在收件箱，请刷新后重选')
+    }
+    const [result] = await db.execute(
+      `UPDATE notes SET folder_id = ?, updated_at = ?, version = version + 1 ${where}`,
+      [folderId, now(), accountId, ...ids]
+    )
+    if (result.affectedRows !== ids.length) fail(409, '笔记已修改，请刷新后重选')
+    return json(200, { moved: ids.length })
   }
 
   // 软删保留原归属和编辑时间；彻底删除前登记请求编号，防止创建重试使笔记复活。
@@ -141,8 +174,9 @@ function createNotes({ pool, transaction, now, id }) {
       values.push(tag)
     }
     const where = `WHERE ${conditions.join(' AND ')}`
+    // 列表只查正文索引和图文标记，不为每一条列表结果读取完整的 Delta。
     const [rows] = await db.execute(
-      `SELECT ${NOTE_COLUMNS}, f.name AS folder_name, s.sort_order FROM notes n ${FOLDER_JOIN}
+      `SELECT ${NOTE_COLUMNS}, n.rich_delta IS NOT NULL AS has_rich_body, f.name AS folder_name, s.sort_order FROM notes n ${FOLDER_JOIN}
        LEFT JOIN settings s ON s.account_id = n.account_id ${where}`, values
     )
     if (!rows.length) return json(200, { notes: [] })
@@ -166,7 +200,7 @@ function createNotes({ pool, transaction, now, id }) {
         return {
           id: note.id,
           title: note.title || '无标题笔记',
-          excerpt: matched || candidates[0] || '暂无正文',
+          excerpt: matched || candidates[0] || (row.has_rich_body ? '图文笔记' : '暂无正文'),
           folderName: note.folderName,
           tag: note.tag,
           pinned: note.pinned,
@@ -185,7 +219,7 @@ function createNotes({ pool, transaction, now, id }) {
   // 达到保留期就不可再读写；定时任务和最近删除列表都会补做物理清理。
   async function read(db, accountId, noteId, forUpdate = false) {
     const [rows] = await db.execute(
-      `SELECT ${NOTE_COLUMNS}, f.name AS folder_name FROM notes n ${FOLDER_JOIN}
+      `SELECT ${NOTE_COLUMNS}, n.rich_delta, f.name AS folder_name FROM notes n ${FOLDER_JOIN}
        WHERE n.id = ? AND n.account_id = ? AND (n.deleted_at = 0 OR n.deleted_at > ?)${forUpdate ? ' FOR UPDATE' : ''}`,
       [noteId, accountId, now() - RETENTION]
     )
@@ -234,18 +268,30 @@ function createNotes({ pool, transaction, now, id }) {
     }
   }
 
-  return { create, update, patch, recycle, get, list, purgeExpiredNotes }
+  // 图片归属校验、引用替换和正文版本提交全部由同一个笔记事务确认。
+  async function writeRich(db, accountId, noteId, delta, images) {
+    await db.execute('UPDATE notes SET rich_delta = ? WHERE id = ? AND account_id = ?',
+      [delta ? JSON.stringify(delta) : null, noteId, accountId])
+    await replaceImageRefs(db, noteId, images, now())
+  }
+
+  return { create, update, patch, recycle, get, list, purgeExpiredNotes, moveFromInbox }
 }
 
-function normalize(input) {
+function normalize(input, previous) {
   const tasks = input.tasks ?? []
   if (!Array.isArray(tasks)) fail(400, '待办格式不正确')
-  const body = text(input.body, 65535, '正文')
+  // 老客户端可改标题或标签；不能用纯文本请求意外覆盖已经附图的正文。
+  const richDelta = input.richDelta === undefined ? previous?.richDelta : normalizeRich(input.richDelta)
+  const submittedBody = text(input.body, 65535, '正文')
+  if (input.richDelta === undefined && richDelta && submittedBody !== previous.body) fail(422, '请更新小程序后编辑图文正文')
+  const body = richDelta ? plainText(richDelta) : submittedBody
   if (Buffer.byteLength(body) > 65535) fail(400, '正文过长')
   const tag = text(input.tag, 64, '标签').replace(/^#+/, '').trim()
   return {
     title: text(input.title, 200, '标题'),
     body,
+    richDelta,
     tag: text(tag, 32, '标签'),
     folderId: text(input.folderId, 32, '文件夹'),
     tasks: tasks.map((task) => {
@@ -260,6 +306,7 @@ function toNote(row, tasks) {
     id: row.id,
     title: row.title,
     body: row.body,
+    ...(row.rich_delta ? { richDelta: typeof row.rich_delta === 'string' ? JSON.parse(row.rich_delta) : row.rich_delta } : {}),
     tasks,
     tag: row.tag,
     folderId: row.folder_id || '',
@@ -281,11 +328,13 @@ function sameTasks(previous, submitted) {
 
 function sameContent(note, content) {
   return note.title === content.title && note.body === content.body && note.tag === content.tag &&
-    note.folderId === content.folderId && sameTasks(note.tasks, content.tasks)
+    note.folderId === content.folderId && sameTasks(note.tasks, content.tasks) && sameRich(note.richDelta, content.richDelta)
 }
 
+const sameRich = (left, right) => JSON.stringify(left || null) === JSON.stringify(right || null)
+
 function hasContent(note) {
-  return Boolean(note.title || note.body || note.tasks.length)
+  return Boolean(note.title || note.body || note.tasks.length || imageIds(note.richDelta).length)
 }
 
 function noteVersion(value) {

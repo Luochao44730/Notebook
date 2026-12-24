@@ -7,6 +7,13 @@
     </view>
     <button class="button write" disabled="{{connecting || !!connectError || loading}}" bindtap="create">＋ 写笔记</button>
   </view>
+  <!-- 只显示尚未转存的旧版草稿，新版不在设备上创建草稿。 -->
+  <view wx:if="{{drafts.length}}" class="draft-box">
+    <view class="draft-heading">旧版未保存的笔记 · {{drafts.length}}</view>
+    <button class="draft-item" wx:for="{{drafts}}" wx:key="key" data-key="{{item.key}}" bindtap="continueDraft">
+      <text class="draft-name">{{item.label}}</text><text class="draft-label">打开并保存 ›</text>
+    </button>
+  </view>
   <!-- 连接、读取失败和真正的空列表分别展示，页面始终留在底部栏内。 -->
   <view class="empty" wx:if="{{connecting}}">正在连接笔记服务…</view>
   <view class="empty" wx:elif="{{connectError}}">
@@ -30,7 +37,7 @@
       <view class="scope {{scope === 'pinned' ? 'selected' : ''}}" data-scope="pinned" bindtap="filterNotes">置顶</view>
       <button class="sort" bindtap="toggleSort" disabled="{{sorting}}">{{sort === 'oldest' ? '最早更新 ↑' : '最近更新 ↓'}}</button>
     </view>
-    <view class="empty" wx:if="{{!notes.length}}">点「写笔记」开始长文，或从手边卡片的「•••」选择「存为笔记」。</view>
+    <view class="empty" wx:if="{{!notes.length}}">点「写笔记」开始长文，或从手边卡片的「更多」选择「存为笔记」。</view>
     <view class="empty" wx:elif="{{!visible.length}}">还没有置顶笔记。打开一条笔记，在「更多操作」里置顶。</view>
     <note-item wx:for="{{visible}}" wx:key="id" note="{{notes[item.index]}}" bind:open="openNote" />
   </block>

@@ -15,7 +15,7 @@
   box-shadow: 0 8rpx 24rpx rgba(81, 57, 20, .045);
 }
 .paper { border-top: 7rpx solid #993e30; }
-.modes { justify-content: space-between; }
+.modes { justify-content: space-between; flex-wrap: wrap; }
 .mode {
   padding: 12rpx 14rpx;
   border-radius: 14rpx;
@@ -23,7 +23,19 @@
   font-size: 25rpx;
 }
 .mode.selected { color: #923a27; background: #f7e6db; font-weight: 700; }
-.quick { width: 100%; min-height: 124rpx; max-height: 340rpx; margin: 30rpx 0 20rpx; font-size: 33rpx; line-height: 1.55; }
+/* 微信输入控件的内边距计入宽度，避免撑破卡片和页面。 */
+.quick {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-height: 124rpx;
+  max-height: 340rpx;
+  margin: 30rpx 0 20rpx;
+  padding: 0;
+  font-size: 33rpx;
+  line-height: 1.55;
+}
 .placeholder { color: #8c887d; }
 .paper-foot { padding-top: 18rpx; border-top: 2rpx dotted #e4ddce; }
 .hint, .progress, .footnote, .sample-text, .intro-copy {
@@ -31,6 +43,8 @@
   font-size: 24rpx;
 }
 .hint { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* 紧凑操作不要继承微信按钮的默认最小宽度。 */
+.pocket button { box-sizing: border-box; min-width: 0; }
 .quiet, .feature {
   width: auto;
   flex-shrink: 0;
@@ -42,7 +56,9 @@
   font-size: 26rpx;
   line-height: 68rpx;
 }
-.save { width: auto; flex-shrink: 0; min-height: 74rpx; margin: 0 0 0 10rpx; }
+/* 给清空与保存固定的紧凑宽度，剩余空间留给识别提示。 */
+.paper-foot .quiet { width: 100rpx; padding: 0; }
+.paper-foot .save { width: 188rpx; flex-shrink: 0; min-height: 74rpx; margin: 0 0 0 10rpx; padding: 0 12rpx; white-space: nowrap; }
 .save[disabled] { background: #ede8de; color: #837c71; }
 .warning { padding: 20rpx 0; color: #993e30; font-size: 25rpx; }
 
@@ -65,7 +81,7 @@
 }
 .sample-1 { background: #dce8ea; color: #335b66; }
 .sample-2 { background: #e0ead7; color: #3f5b31; }
-.sample-body { flex: 1; }
+.sample-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .sample-title { font-weight: 600; }
 .sample-text { margin-top: 4rpx; }
 .sample-arrow { color: #993e30; font-size: 36rpx; }
@@ -75,20 +91,22 @@
 .shelf { padding: 16rpx 0; border-bottom: 5rpx solid transparent; color: #706d61; }
 .shelf + .shelf { margin-left: 34rpx; }
 .shelf.current { color: #292b23; border-bottom-color: #993e30; font-weight: 700; }
-.filter { flex: 1; min-width: 0; max-width: 230rpx; height: 62rpx; padding: 0 20rpx; margin-left: auto; border-radius: 32rpx; background: #ede9df; font-size: 24rpx; }
+.filter { box-sizing: border-box; flex: 1; width: 0; min-width: 0; max-width: 230rpx; height: 62rpx; padding: 0 20rpx; margin-left: auto; border-radius: 32rpx; background: #ede9df; font-size: 24rpx; }
 .ticket { margin-top: 26rpx; padding-top: 12rpx; }
 .ticket.code { background: #fdf0d2; border-color: #eed6a7; }
 .ticket.park { background: #e3eff0; border-color: #ccdde0; }
 .ticket.list { background: #edf2e4; border-color: #d7e1c8; }
 .ticket-label { font-size: 26rpx; font-weight: 700; }
 .progress { margin-left: 18rpx; }
-.more { margin-left: auto; padding-right: 0; padding-left: 32rpx; letter-spacing: 5rpx; }
+.more { margin-left: auto; padding-right: 0; color: #923a27; }
 .number { font-size: 60rpx; font-weight: 700; line-height: 1.25; word-break: break-all; font-variant-numeric: tabular-nums; }
 .plain { padding: 0 0 10rpx; white-space: pre-wrap; font-size: 34rpx; word-break: break-all; }
-.ticket-foot { margin-top: 24rpx; padding-top: 16rpx; border-top: 2rpx dashed rgba(69, 63, 45, .18); }
+.ticket-foot { flex-wrap: wrap; margin-top: 24rpx; padding-top: 16rpx; border-top: 2rpx dashed rgba(69, 63, 45, .18); }
 .feature { background: #30392e; color: white; padding: 0 32rpx; font-weight: 600; }
 .away { margin-left: auto; padding-right: 0; }
 .line-item { min-height: 78rpx; word-break: break-all; font-size: 31rpx; }
+/* 长串字符在勾选框旁换行，不扩大卡片。 */
+.line-item text { flex: 1; min-width: 0; }
 .line-item + .line-item { border-top: 1rpx solid #d9dfd1; }
 .box { flex-shrink: 0; width: 37rpx; height: 37rpx; margin-right: 20rpx; border: 2rpx solid #657c5b; border-radius: 11rpx; text-align: center; line-height: 37rpx; }
 .checked text { color: #6c7366; text-decoration: line-through; }
@@ -101,3 +119,10 @@
 .display-text.compact { font-size: 72rpx; }
 .display-text.long { font-size: 52rpx; }
 .close-hint { margin-top: 64rpx; color: #777; font-size: 26rpx; }
+
+/* 常用清单位于在用卡片之前；长名称截断，保留移除入口。 */
+.favorite-panel { margin-top: 24rpx; padding: 18rpx 24rpx; border-radius: 22rpx; background: #edf2e4; }
+.favorite-label { color: #455d39; font-weight: 700; }
+.favorite-row { display: flex; align-items: center; }
+.favorite-row + .favorite-row { border-top: 1rpx solid #d7e1c8; }
+.favorite-use { box-sizing: border-box; flex: 1; width: 0; min-width: 0; margin: 0; padding: 0; line-height: 72rpx; text-align: left; background: transparent; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 28rpx; }

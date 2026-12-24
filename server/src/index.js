@@ -3,11 +3,14 @@ const { createApp } = require('./app')
 const { createHttpServer } = require('./http')
 const { createPool, loadEnv } = require('./db')
 const { exchangeCode } = require('./wechat')
+const { resolve } = require('node:path')
+const { diskImages } = require('./images')
 
 loadEnv()
 
 const pool = createPool(process.env.DB_NAME || 'luobi')
-const app = createApp({ pool, exchange: exchangeCode })
+const imageStorage = diskImages(process.env.NOTE_IMAGE_DIR || resolve(__dirname, '../.note-images'))
+const app = createApp({ pool, exchange: exchangeCode, imageStorage })
 const port = Number(process.env.PORT || 3101)
 
 const server = createHttpServer(app)
@@ -19,8 +22,9 @@ async function purge() {
   purging = true
   try {
     await app.purgeExpiredNotes()
+    await app.purgeUnusedImages()
   } catch {
-    console.error('落笔最近删除清理失败')
+    console.error('落笔笔记或未引用图片清理失败')
   } finally {
     purging = false
   }

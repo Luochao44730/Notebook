@@ -1,3 +1,5 @@
+const { claimLedger } = require('./account-data')
+
 // 调用方已锁定源、目标账号；整个认领事务内保留笔记、待办及回收站关系。
 async function mergeGuest(db, source, target) {
   const [folders] = await db.execute(
@@ -14,6 +16,9 @@ async function mergeGuest(db, source, target) {
   await mergeCreateRequests(db, source, target)
   // 笔记和文件夹 ID 保持不变。待办通过笔记 ID 关联，无须复制。
   await db.execute('UPDATE notes SET account_id = ? WHERE account_id = ?', [target, source])
+  // 图片文件键不会随认领改变，只转移已验证的元数据归属。
+  await db.execute('UPDATE note_images SET account_id = ? WHERE account_id = ?', [target, source])
+  await claimLedger(db, source, target)
   await db.execute('DELETE FROM settings WHERE account_id = ?', [source])
 }
 

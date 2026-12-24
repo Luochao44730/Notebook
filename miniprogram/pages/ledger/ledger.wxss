@@ -1,4 +1,4 @@
-/* 沿用手边的纸面与本机标记，记账页用柿红、松绿区分收支。 */
+/* 沿用手边的纸面，记账页用柿红、松绿区分收支。 */
 .mast, .local, .toolbar, .switch, .amount-line, .save-line, .period, .tabs, .entry, .stat-line {
   display: flex;
   align-items: center;
@@ -87,3 +87,7 @@
 .track, .fill { height: 12rpx; border-radius: 8rpx; }
 .track { margin-top: 12rpx; background: #eae6da; }
 .footnote { margin: 32rpx 12rpx 0; line-height: 1.7; }
+
+/* 筛选只作用于下方明细。 */
+.filters { display: flex; align-items: center; margin-top: 16rpx; }
+.filters input { flex: 1; min-width: 0; padding: 14rpx 20rpx; border-radius: 14rpx; background: #ede9df; font-size: 26rpx; }

@@ -2,4 +2,5 @@ cloudfunctions/**/node_modules/
 miniprogram/miniprogram_npm/
 server/node_modules/
 server/.env
+server/.note-images/
 tests/

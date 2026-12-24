@@ -1,0 +1,54 @@
+/* 介绍页延续纸白和柿红，首屏突出产品名及使用场景。 */
+.invite { padding-bottom: calc(48rpx + env(safe-area-inset-bottom)); }
+.welcome {
+  padding: 32rpx;
+  border: 1rpx solid #e8cbbd;
+  border-radius: 28rpx;
+  background: #f3e1d7;
+}
+.welcome-mark {
+  width: 76rpx;
+  height: 76rpx;
+  border-radius: 22rpx;
+  background: #993e30;
+  color: #fffdf6;
+  font-size: 38rpx;
+  font-weight: 700;
+  line-height: 76rpx;
+  text-align: center;
+}
+.welcome-name { margin-top: 20rpx; font-size: 52rpx; font-weight: 700; line-height: 1.2; }
+.welcome-copy { margin-top: 14rpx; color: #594f45; font-size: 28rpx; }
+
+/* 功能描述使用可换行的纵向列表，便于窄屏阅读。 */
+.features {
+  margin: 24rpx 0;
+  padding: 0 24rpx;
+  border: 1rpx solid #e7dfd2;
+  border-radius: 24rpx;
+  background: #fffefa;
+}
+.feature-row { display: flex; align-items: center; padding: 18rpx 0; }
+.feature-row + .feature-row { border-top: 1rpx solid #ece8dc; }
+.feature-mark {
+  flex-shrink: 0;
+  width: 60rpx;
+  height: 60rpx;
+  margin-right: 18rpx;
+  border-radius: 14rpx;
+  background: #eadfc1;
+  color: #65491a;
+  font-weight: 700;
+  line-height: 60rpx;
+  text-align: center;
+}
+.note-mark { background: #e6eadb; color: #394d31; }
+.ledger-mark { background: #e3eff0; color: #345961; }
+.feature-copy { flex: 1; min-width: 0; }
+.feature-name { font-weight: 700; }
+.feature-detail { margin-top: 4rpx; color: #65665b; font-size: 24rpx; }
+
+/* 两个行动入口都留足触摸空间，主按钮直达手边。 */
+.invite-actions .button { box-sizing: border-box; width: 100%; margin: 0; }
+.invite-actions .button + .button { margin-top: 14rpx; }
+.invite-hint { margin-top: 16rpx; color: #65665b; font-size: 24rpx; text-align: center; }

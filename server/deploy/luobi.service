@@ -9,6 +9,10 @@ User=luobi-api
 Group=luobi-api
 WorkingDirectory=/opt/luobi/server
 EnvironmentFile=/etc/luobi/server.env
+Environment=NOTE_IMAGE_DIR=/var/lib/luobi/note-images
+# 图片不放在应用安装目录或 Nginx 静态目录，仅本服务账号可访问。
+StateDirectory=luobi
+StateDirectoryMode=0700
 ExecStart=/usr/bin/node /opt/luobi/server/src/index.js
 Restart=on-failure
 RestartSec=3

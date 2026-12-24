@@ -1,5 +1,5 @@
-// 两个入口共用同一份本机卡片，和服务端账号草稿隔离。
-const KEY = 'luobi.pocket.v1'
+// 手边及笔记编辑页共用账号副本，未登录时使用独立本机记录。
+const accountStore = require('./account-store')
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`
 const kinds = [
   { id: 'auto', name: '自动识别' },
@@ -68,21 +68,41 @@ function makeCard(text, mode, id = newId(), previous) {
 
 // 两处入口都拒绝覆盖不可读的卡片，容量不足时不静默淘汰旧数据。
 function readCards(wx) {
-  const saved = wx.getStorageSync(KEY)
-  if (saved === '' || saved === undefined) return []
+  const saved = accountStore.read(wx, 'pocket')
   if (!Array.isArray(saved) || !saved.every((card) => card && card.id &&
     typeof card.text === 'string' && Array.isArray(card.checked) &&
     kinds.some(({ id }) => id !== 'auto' && id === card.kind))) throw new Error('本机卡片读取失败')
   return saved
 }
 
-function writeCards(wx, records) {
-  if (records.length > 100) throw new Error('本机已有 100 张卡，请先删除不需要的卡片')
+function writeCards(wx, records, expected) {
+  // 多设备合并可能超过单机新增上限，此时仍能编辑或删除已有卡片。
+  if (records.length > 100 && records.length > readCards(wx).length) throw new Error('已有 100 张卡，请先删除不需要的卡片')
   try {
-    wx.setStorageSync(KEY, records)
-  } catch (_) {
+    accountStore.write(wx, 'pocket', records, expected)
+  } catch (error) {
+    if (error.code === 'STALE_RECORDS') throw error
     throw new Error('本机写入失败，请释放空间后重试')
   }
+}
+
+// 常用清单只保存名称与原文，不绑定历史卡编号和勾选状态。
+function readFavorites(wx) {
+  const saved = accountStore.read(wx, 'favorites')
+  if (!Array.isArray(saved) || !saved.every(item => item && typeof item.id === 'string' &&
+    typeof item.name === 'string' && typeof item.text === 'string')) throw new Error('常用清单读取失败')
+  return saved
+}
+
+function writeFavorites(wx, items) {
+  if (items.length > 20 && items.length > readFavorites(wx).length) throw new Error('最多保留 20 份常用清单')
+  accountStore.write(wx, 'favorites', items)
+}
+
+function favoriteFrom(text, name) {
+  makeCard(text, 'list')
+  if (!name || name.length > 24) throw new Error('名称需为 1–24 字')
+  return { id: newId(), name, text }
 }
 
 // 列表采用轻量的原文和勾选数组持久化，展示字段按需计算。
@@ -105,4 +125,4 @@ function toNote(card) {
   }
 }
 
-module.exports = { kinds, parse, makeCard, cardView, toNote, readCards, writeCards }
+module.exports = { kinds, parse, makeCard, cardView, toNote, readCards, writeCards, readFavorites, writeFavorites, favoriteFrom }

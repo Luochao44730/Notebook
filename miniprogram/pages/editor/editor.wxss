@@ -1,170 +1,469 @@
-/* 栏目居中，左侧返回与微信原生胶囊各自占据边缘留白。 */
+/* 编辑页与全站共用纸白底、墨色文字和柿红操作色。 */
+.editor,
+.editor-nav {
+  box-sizing: border-box;
+  background: #fbf8ef;
+  color: #292b23;
+}
+
+/* 重置编辑页原生按钮的默认宽度和内边距，不影响其他页面。 */
+.editor button,
+.editor-nav button {
+  box-sizing: border-box;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.25;
+}
+
+button[disabled] { opacity: 0.4; }
+
 .editor-nav {
   position: sticky;
   z-index: 2;
   top: 0;
-  background: #fbf8ef;
+  border-bottom: 1px solid #ece8dc;
 }
 
 .editor-nav-row {
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
   box-sizing: border-box;
+  justify-content: center;
 }
 
 .nav-title {
+  min-width: 0;
   overflow: hidden;
-  font-size: 32rpx;
+  font-size: 34rpx;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.nav-back,
-.save-retry {
-  margin: 0;
-  padding: 0;
-  background: transparent;
-  color: #993e30;
-  text-align: left;
-}
-
-.nav-back {
+.editor-nav .nav-back {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 32rpx;
+  left: 12rpx;
   display: flex;
   align-items: center;
-  font-size: 28rpx;
+  justify-content: center;
+  width: 76rpx;
 }
 
-/* 编辑区把保存状态放在顶部，待办和归档跟在正文后面。 */
-.editor {
-  box-sizing: border-box;
-  min-height: 100%;
-  padding: 24rpx 32rpx 150rpx;
-}
+.editor { padding-bottom: calc(40rpx + env(safe-area-inset-bottom)); }
 
-.status-bar {
+/* 元信息占用剩余宽度，右边的两个按钮在窄屏上不被挤掉。 */
+.editor-head { padding: 22rpx 30rpx 14rpx; }
+
+.editor-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  color: #65665b;
-  font-size: 24rpx;
+  min-width: 0;
 }
 
-.status-bar .done {
-  width: auto;
+.editor-actions .meta-toggle,
+.editor-actions .editor-more,
+.editor-actions .editor-done {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 68rpx;
+  border-radius: 999rpx;
+}
+
+.editor-actions .meta-toggle {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  justify-content: flex-start;
+  overflow: hidden;
+  padding: 0 16rpx;
+  background: #f3e1d7;
+  text-align: left;
+}
+
+.editor-actions .meta-expanded { box-shadow: inset 0 0 0 1px #ba8f81; }
+
+.meta-plus {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30rpx;
+  height: 30rpx;
   flex-shrink: 0;
-  margin: 0 0 0 16rpx;
-  min-height: 64rpx;
-  padding: 0 24rpx;
+  margin-right: 12rpx;
+  border: 2rpx solid #993e30;
+  border-radius: 50%;
+  color: #993e30;
+  font-size: 26rpx;
+  line-height: 1;
 }
 
-/* 失败文案保持左对齐，较长信息可以换行，完成按钮仍完整可见。 */
-.save-retry {
-  font-size: inherit;
-  line-height: 1.45;
+.meta-label {
+  min-width: 0;
+  overflow: hidden;
+  color: #74382d;
+  font-size: 25rpx;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta-label.has-title {
+  color: #292b23;
+  font-weight: 600;
+}
+
+.editor-actions .editor-more,
+.editor-actions .editor-done {
+  margin-left: 12rpx;
+}
+
+.editor-actions .editor-more {
+  flex: 0 0 68rpx;
+  width: 68rpx;
+  background: #f0ecdf;
+}
+
+.editor-actions .editor-done {
+  flex: 0 0 112rpx;
+  width: 112rpx;
+  background: #993e30;
+  color: #fffdf6;
+  font-size: 25rpx;
+  font-weight: 600;
+}
+
+/* 平时保存信息轻量显示，失败的重试入口保持易读。 */
+.status-bar {
+  min-height: 30rpx;
+  margin-top: 12rpx;
+  color: #65665b;
+  font-size: 22rpx;
+  line-height: 1.5;
+}
+
+.status-message {
+  display: flex;
+  align-items: center;
+}
+
+.status-dot {
+  flex: none;
+  width: 8rpx;
+  height: 8rpx;
+  margin-right: 9rpx;
+  border-radius: 50%;
+  background: #8c8d80;
+}
+
+.status-alert,
+.editor .save-retry { color: #993e30; }
+
+.editor .save-retry {
+  padding: 6rpx 0;
+  line-height: 1.5;
+  text-align: left;
 }
 
 .editor-loading {
+  padding: 40rpx 34rpx;
   color: #65665b;
 }
 
-.load-retry {
-  width: 144rpx;
-  margin: 20rpx 0 0;
+.editor .load-retry {
+  margin-top: 20rpx;
+  padding: 16rpx 26rpx;
+  border-radius: 12rpx;
+  background: #f3e1d7;
+  color: #993e30;
 }
 
-/* 正文和待办共用一张纸，带出清单与归档分别操作。 */
-.sheet, .filing-options {
-  padding: 24rpx 28rpx;
-  border: 1rpx solid #e7dfd2;
-  border-radius: 28rpx;
-  background: #fffefa;
-}
-.sheet { margin-top: 24rpx; border-top: 7rpx solid #993e30; }
-.filing {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 80rpx;
-  color: #993e30;
-  font-size: 26rpx;
-}
-.bring { padding: 14rpx 22rpx; border-radius: 14rpx; background: #e0ead7; color: #3f5b31; }
-.filing { padding: 12rpx 12rpx 12rpx 0; }
+/* 书写区没有卡片外框，默认留出半屏正文；含待办时让列表靠近。 */
+.writing { padding: 22rpx 36rpx 52rpx; }
+
 .note-title,
 .body,
 .task-text {
-  width: 100%;
   padding: 0;
-  color: #292b23;
   background: transparent;
-}
-
-.note-title {
-  min-height: 68rpx;
-  margin-top: 12rpx;
-  font-size: 44rpx;
-  font-weight: 700;
-  line-height: 1.3;
+  color: #292b23;
 }
 
 .body {
-  min-height: 288rpx;
-  padding-top: 20rpx;
-  font-size: 28rpx;
-  line-height: 1.75;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 50vh;
+  font-size: 33rpx;
+  line-height: 1.72;
+  caret-color: #993e30;
 }
 
-.font-large .body { font-size: 32rpx; }
-.font-xlarge .body { font-size: 38rpx; }
+.writing.has-tasks .body { min-height: 128rpx; }
+.font-large .body { font-size: 38rpx; }
+.font-xlarge .body { font-size: 44rpx; }
 
-.line {
-  margin: 20rpx 0;
-  border-top: 1rpx solid #dfdbce;
+.muted-placeholder {
+  color: #77786b;
+  font-style: normal;
+}
+
+/* 滚动长笔记时工具栏停在导航下方；图标等宽排列。 */
+.composer-bar {
+  position: sticky;
+  z-index: 1;
+  padding: 0 22rpx;
+  border-top: 1px solid #ece8dc;
+  border-bottom: 1px solid #ece8dc;
+  background: #fffdf6;
+}
+
+.rich-tools {
+  display: flex;
+  align-items: stretch;
+  padding: 4rpx 0;
+}
+
+.rich-tools .rich-control {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  border-radius: 14rpx;
+}
+
+.group-end { margin-right: 8rpx; }
+
+.group-end::before {
+  position: absolute;
+  top: 27%;
+  right: -4rpx;
+  height: 46%;
+  border-right: 1px solid #e4dfd1;
+  content: '';
+}
+
+.rich-tools .format-active {
+  background: #f3e1d7;
+  color: #993e30;
+}
+
+.type-glyph {
+  font-family: system-ui, sans-serif;
+  font-size: 38rpx;
+  line-height: 1;
+}
+
+.type-bold { font-weight: 700; }
+.type-italic { font-family: Georgia, serif; font-style: italic; }
+
+.editor .plain-task {
+  min-height: 76rpx;
+  padding: 0 10rpx;
+  color: #993e30;
+  font-size: 25rpx;
+}
+
+/* SVG 线图标整体等尺寸，不依赖系统字体或外部资源。 */
+.tool-glyph {
+  width: 40rpx;
+  height: 40rpx;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+.icon-back { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23292b23' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m14.5 5-7 7 7 7'/%3E%3C/svg%3E"); }
+.icon-more { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2347523d'%3E%3Ccircle cx='5' cy='12' r='1.5'/%3E%3Ccircle cx='12' cy='12' r='1.5'/%3E%3Ccircle cx='19' cy='12' r='1.5'/%3E%3C/svg%3E"); }
+.icon-undo { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2347523d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5 4 10l5 5M4 10h10.5a5 5 0 0 1 0 10H11'/%3E%3C/svg%3E"); }
+.icon-redo { transform: scaleX(-1); }
+.icon-list { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23dfdcd7' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M9 6h11M9 12h11M9 18h11'/%3E%3Cpath d='M4 6h.1M4 12h.1M4 18h.1' stroke-width='2.8'/%3E%3C/svg%3E"); }
+.icon-image { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23dfdcd7' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Ccircle cx='8' cy='9' r='1.3'/%3E%3Cpath d='m4 17 4-4 3 3 4-5 5 6'/%3E%3C/svg%3E"); }
+.icon-task { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23dfdcd7' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='4' width='16' height='16' rx='3'/%3E%3Cpath d='m8 12 2.7 2.8 5.5-5.7'/%3E%3C/svg%3E"); }
+
+/* 模板只在自己的轨道内滚动，不撑开页面或挤压正文。 */
+.icon-list, .icon-image, .icon-task { filter: brightness(.36); }
+
+.starter-scroll {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-bottom: 1px solid #ece8dc;
+  white-space: nowrap;
+}
+
+.starter-scroll::-webkit-scrollbar { display: none; }
+
+.starter-rail {
+  display: inline-flex;
+  align-items: center;
+  padding: 16rpx 30rpx;
+}
+
+.starter-rail .starter-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 60rpx;
+  padding: 0 16rpx 0 12rpx;
+  border: 1px solid #e5dfd1;
+  border-radius: 999rpx;
+  background: #fffdf6;
+  color: #47523d;
+  font-size: 25rpx;
+}
+
+.starter-rail .starter-chip + .starter-chip { margin-left: 12rpx; }
+
+.starter-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 29rpx;
+  height: 29rpx;
+  margin-right: 9rpx;
+  border-radius: 7rpx;
+  background: #eee8d8;
+  color: #785629;
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+.starter-todo { background: #e6eadb; color: #47523d; }
+.starter-shopping { background: #f0e9d8; color: #785629; }
+.starter-meeting { background: #f3e1d7; color: #993e30; }
+.starter-review { background: #e6eceb; color: #476364; }
+
+.rich-body {
+  height: auto;
+  overflow-wrap: anywhere;
+}
+
+/* 没有占位文案时，空正文仍留足可点击的书写区域。 */
+.rich-body .ql-editor { box-sizing: border-box; min-height: inherit; padding: 0; }
+
+.rich-body .ql-editor img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* 等待时保留原生节点供 bindready 初始化，不显示空正文。 */
+.writing .rich-body.rich-waiting {
+  position: absolute;
+  width: 1px;
+  min-height: 0;
+  height: 1px;
+  overflow: hidden;
+  padding: 0;
+  visibility: hidden;
+}
+
+/* 加载、错误和图片预览入口不占用正文编辑高度。 */
+.editor .rich-hint {
+  display: block;
+  width: auto;
+  margin: 10rpx 0;
+  padding: 0;
+  background: transparent;
+  color: #65665b;
+  font-size: 24rpx;
+  line-height: 1.6;
+  text-align: left;
+}
+
+.editor .rich-link,
+.editor .rich-warning { color: #993e30; }
+.rich-fallback { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* 可勾选待办保持独立，列表标题与可选的带出操作一行显示。 */
+.checklist {
+  margin-top: 26rpx;
+  padding-top: 10rpx;
+  border-top: 1px solid #e5dfd1;
+}
+
+.checklist-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 62rpx;
+  color: #47523d;
+  font-size: 26rpx;
+  font-weight: 600;
+}
+
+.editor .bring {
+  padding: 10rpx 0 10rpx 14rpx;
+  color: #47523d;
+  font-size: 24rpx;
+  font-weight: 400;
 }
 
 .task {
   display: flex;
   align-items: center;
   min-height: 72rpx;
+  border-bottom: 1px solid #ece8dc;
 }
 
-.check {
+.editor .check {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 36rpx;
   height: 36rpx;
+  flex: none;
   margin-right: 16rpx;
-  border: 2rpx solid #993e30;
-  border-radius: 8rpx;
+  border: 1px solid #9aab8e;
+  border-radius: 10rpx;
   color: #fffdf6;
   font-size: 22rpx;
 }
 
-.check.on { background: #993e30; }
+.editor .check.on { border-color: #47523d; background: #47523d; }
 
-.task-text { flex: 1; font-size: 28rpx; }
+.task-text { min-width: 0; flex: 1; font-size: 28rpx; }
 .task-text.done { color: #65665b; text-decoration: line-through; }
 
-.remove {
-  margin-left: 12rpx;
+.editor .remove {
+  flex: none;
+  padding: 16rpx 0 16rpx 16rpx;
   color: #65665b;
-  font-size: 22rpx;
+  font-size: 23rpx;
+}
+
+/* 元信息按需展开，短面板仍与写作区保持相同边距。 */
+.filing-options {
+  margin: 0 30rpx 18rpx;
+  padding: 8rpx 20rpx 20rpx;
+  border: 1px solid #e5dfd1;
+  border-radius: 20rpx;
+  background: #fffdf6;
 }
 
 .field {
   display: flex;
   align-items: center;
-  min-height: 76rpx;
+  min-height: 70rpx;
+  border-bottom: 1px solid #ece8dc;
   color: #65665b;
   font-size: 26rpx;
+}
+
+.note-title {
+  flex: 1;
+  min-width: 0;
+  margin-left: 20rpx;
+  font-size: 30rpx;
 }
 
 /* 归档名称可以截断，给右侧的新建入口保留完整宽度。 */
@@ -172,7 +471,7 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  margin-left: 16rpx;
+  margin-left: 20rpx;
   color: #292b23;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -185,9 +484,8 @@
   color: #993e30;
 }
 
-/* 常用标签可换行，自定义长标签也不溢出编辑区。 */
 .tag-section {
-  margin-top: 12rpx;
+  margin-top: 16rpx;
   color: #65665b;
   font-size: 26rpx;
 }
@@ -201,10 +499,10 @@
   box-sizing: border-box;
   max-width: 100%;
   margin: 12rpx 12rpx 0 0;
-  padding: 10rpx 18rpx;
-  border: 1rpx solid #dfdbce;
-  border-radius: 16rpx;
-  background: #fffdf6;
+  padding: 8rpx 16rpx;
+  border: 1px solid #e5dfd1;
+  border-radius: 999rpx;
+  background: #fbf8ef;
   overflow-wrap: anywhere;
 }
 
@@ -212,21 +510,4 @@
   border-color: #ba8f81;
   background: #f3e1d7;
   color: #993e30;
-  font-weight: 700;
-}
-
-.tools {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  display: flex;
-  align-items: center;
-  min-height: 68rpx;
-  justify-content: space-between;
-  padding: 16rpx 32rpx calc(16rpx + env(safe-area-inset-bottom));
-  border-top: 1rpx solid #dfdbce;
-  background: #fbf8ef;
-  color: #65665b;
-  font-size: 26rpx;
 }

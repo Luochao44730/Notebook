@@ -1,4 +1,4 @@
-<!-- 文件夹详情：收件箱只浏览，普通文件夹可以改名或删除。 -->
+<!-- 文件夹详情：收件箱支持批量归档，普通文件夹可以改名或删除。 -->
 <view class="page">
   <view class="title">{{name || '文件夹'}}</view>
   <!-- 已失效的文件夹隐藏旧数据，并提供返回整理的入口。 -->
@@ -17,8 +17,31 @@
         <view class="link" bindtap="remove">删除</view>
       </view>
     </view>
-    <view class="subtitle" wx:else>{{notes.length}} 条未归档</view>
+    <view class="section" wx:else>
+      <text>{{notes.length}} 条未归档</text>
+      <button wx:if="{{notes.length && destinations.length > 1}}" disabled="{{moving}}" bindtap="toggleSelection">{{selecting ? '取消多选' : '多选归档'}}</button>
+    </view>
+    <view wx:if="{{!editable && notes.length && destinations.length <= 1}}" class="subtitle">先在「整理」新建文件夹，就能批量归档。</view>
     <view class="empty" wx:if="{{notes.length === 0}}">这里还没有笔记。可以在编辑页把笔记移进来。</view>
-    <note-item wx:for="{{notes}}" wx:key="id" note="{{item}}" bind:open="openNote" />
+    <!-- 多选态不进入编辑；移动前用原生选择器确认目标文件夹。 -->
+    <block wx:if="{{selecting}}">
+      <view class="selection">
+        <text class="selected-count">已选 {{selected.length}} 条</text>
+        <picker class="destination" mode="selector" disabled="{{moving}}" range="{{destinations}}" range-key="name" value="{{destinationIndex}}" bindchange="chooseDestination">
+          <view class="link">{{destinations[destinationIndex].name}} ▾</view>
+        </picker>
+        <button class="move-button" disabled="{{!destinationIndex || !selected.length || moving}}" bindtap="moveSelected">{{moving ? '处理中' : '移动'}}</button>
+      </view>
+      <view class="selection-row" wx:for="{{notes}}" wx:key="id" data-id="{{item.id}}" bindtap="selectNote">
+        <view class="tick {{checked[item.id] ? 'ticked' : ''}}">{{checked[item.id] ? '✓' : ''}}</view>
+        <view class="selection-note">
+          <view>{{item.title === '无标题笔记' ? item.excerpt : item.title}}</view>
+          <text class="subtitle">{{item.meta}}</text>
+        </view>
+      </view>
+    </block>
+    <block wx:else>
+      <note-item wx:for="{{notes}}" wx:key="id" note="{{item}}" bind:open="openNote" />
+    </block>
   </block>
 </view>

@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS notes (
   request_id VARCHAR(64) NULL,
   title VARCHAR(200) NOT NULL DEFAULT '',
   body TEXT NOT NULL,
+  rich_delta JSON NULL,
   tag VARCHAR(32) NOT NULL DEFAULT '',
   folder_id VARCHAR(32) NULL,
   pinned TINYINT NOT NULL DEFAULT 0,
@@ -85,4 +86,47 @@ CREATE TABLE IF NOT EXISTS note_create_request_conflicts (
   note_id VARCHAR(32) NULL,
   PRIMARY KEY (account_id, request_id, origin_account_id),
   CONSTRAINT fk_note_request_conflict_account FOREIGN KEY (account_id) REFERENCES accounts (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 账目、手边卡及常用清单按微信账号隔离；NULL 为已删除，只保留版本。
+CREATE TABLE IF NOT EXISTS account_records (
+  account_id BIGINT UNSIGNED NOT NULL,
+  collection ENUM('ledger', 'pocket', 'favorites') NOT NULL,
+  record_id VARCHAR(128) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  version BIGINT UNSIGNED NOT NULL,
+  payload LONGTEXT NULL,
+  PRIMARY KEY (account_id, collection, record_id),
+  CONSTRAINT fk_account_record_account FOREIGN KEY (account_id) REFERENCES accounts (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 私有附件元数据。笔记只持有已授权图片的编号，文件不进入公开目录。
+CREATE TABLE IF NOT EXISTS note_images (
+  id VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
+  account_id BIGINT UNSIGNED NOT NULL,
+  file_key CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  mime VARCHAR(32) NOT NULL,
+  size INT UNSIGNED NOT NULL,
+  touched_at BIGINT NOT NULL,
+  UNIQUE KEY uk_note_image_file (file_key),
+  KEY idx_note_image_owner (account_id),
+  KEY idx_note_image_expiration (touched_at),
+  CONSTRAINT fk_note_image_owner FOREIGN KEY (account_id) REFERENCES accounts (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS note_image_refs (
+  note_id VARCHAR(32) NOT NULL,
+  image_id VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  PRIMARY KEY (note_id, image_id),
+  KEY idx_note_image_ref (image_id),
+  CONSTRAINT fk_image_ref_note FOREIGN KEY (note_id) REFERENCES notes (id) ON DELETE CASCADE,
+  CONSTRAINT fk_image_ref_image FOREIGN KEY (image_id) REFERENCES note_images (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 文件字节与图片元数据在同一数据库事务提交，按块规避单包限制。
+CREATE TABLE IF NOT EXISTS note_image_parts (
+  image_id VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  part_no SMALLINT UNSIGNED NOT NULL,
+  payload MEDIUMBLOB NOT NULL,
+  PRIMARY KEY (image_id, part_no),
+  CONSTRAINT fk_image_part_image FOREIGN KEY (image_id) REFERENCES note_images (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

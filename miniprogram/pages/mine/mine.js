@@ -1,7 +1,5 @@
 const { request, requireSession, ensureSession, login, logout, showError } = require('../../api')
-
-// 统计读取失败时显示占位，不把未知数量当成 0。
-const EMPTY_STATS = { notes: '—', folders: '—', deleted: '—' }
+const { syncAll } = require('../../domain/account-store')
 
 Page({
   data: {
@@ -11,8 +9,9 @@ Page({
     kind: '',
     fontSize: 'standard',
     sort: 'newest',
-    stats: EMPTY_STATS,
-    statsError: false,
+    settingsOpen: false,
+    settingsLoading: false,
+    settingsError: false,
     helpOpen: false,
     dataOpen: false,
     version: '',
@@ -29,54 +28,42 @@ Page({
   onLoad() {
     this.setData({ version: appVersion() })
   },
-  // 每次显示都从后端读取设置和统计，其他页面的改动在这里同步。
+  // 默认只显示账号状态；阅读设置展开时才向后端读取。
   onShow() {
     const current = requireSession()
     if (!current) {
-      this.setData({ kind: '', ready: false, stats: EMPTY_STATS, statsError: false })
+      this.setData({ kind: '', ready: false, settingsOpen: false, settingsError: false })
       return
     }
     this.setData({ kind: current.kind })
-    return Promise.all([this.loadSettings(), this.loadStats()])
+    if (this.data.settingsOpen) return this.loadSettings()
   },
   onUnload() {
     this.unloaded = true
   },
+  // 折叠时保留账号偏好，重新展开时读取最新值。
+  toggleSettings() {
+    const settingsOpen = !this.data.settingsOpen
+    this.setData({ settingsOpen })
+    if (settingsOpen) return this.loadSettings()
+  },
+  // 读取失败只在设置区提示，不影响推荐或其他入口。
   async loadSettings() {
+    if (this.data.settingsLoading || this.data.busy || !requireSession()) return
+    this.setData({ settingsLoading: true, settingsError: false, ready: false })
     try {
       const { fontSize, sort } = await request({ path: '/api/settings' })
-      if (!this.unloaded && !this.data.busy) this.setData({ fontSize, sort, ready: true })
+      if (!this.unloaded) this.setData({ fontSize, sort, ready: true })
     } catch (error) {
-      showError('无法读取设置', error)
+      if (!this.unloaded) {
+        if (error.status === 401 && !requireSession()) this.onShow()
+        else this.setData({ settingsError: true })
+      }
+    } finally {
+      if (!this.unloaded) this.setData({ settingsLoading: false })
     }
   },
-  // 三项数量并行读取；只有最新一次读取可以更新页面。
-  async loadStats() {
-    const read = (this.statsRead || 0) + 1
-    this.statsRead = read
-    try {
-      const [notes, folders, deleted] = await Promise.all([
-        request({ path: '/api/notes', data: { sort: 'newest' } }),
-        request({ path: '/api/folders' }),
-        request({ path: '/api/notes', data: { deleted: true } })
-      ])
-      if (this.unloaded || read !== this.statsRead) return
-      this.setData({
-        statsError: false,
-        stats: {
-          notes: notes.notes.length,
-          folders: folders.folders.filter((folder) => folder.id).length,
-          deleted: deleted.notes.length
-        }
-      })
-    } catch (error) {
-      if (!this.unloaded && read === this.statsRead) this.setData({ stats: EMPTY_STATS, statsError: error.status !== 401 })
-    }
-  },
-  retryStats() {
-    return this.loadStats()
-  },
-  // 未连接时在本页重试，成功后补读账号数据。
+  // 未连接时在本页重试，成功后刷新账号状态。
   async connect() {
     if (this.data.connecting) return
     this.setData({ connecting: true })
@@ -101,6 +88,8 @@ Page({
     this.setData({ busy: true })
     try {
       await login()
+      // 笔记和账本已在服务器认领，手边卡片仍需补传本机数据。
+      void syncAll(wx)
       wx.reLaunch({ url: '/pages/notes/notes' })
     } catch (error) {
       wx.showModal({
@@ -119,7 +108,7 @@ Page({
     if (!current || current.kind !== 'wechat' || this.data.busy) return
     wx.showModal({
       title: '退出微信登录？',
-      content: '笔记仍保存在账号里，再次登录同一个微信即可查看。手边卡片和账目留在本机，退出后仍可见。',
+      content: '退出后不再显示这个账号的笔记、手边和账本。已保存的笔记和账目仍在服务器；未同步的手边卡片留在本机。',
       confirmText: '退出',
       confirmColor: '#993e30',
       success: (result) => {
@@ -135,19 +124,24 @@ Page({
   },
   // 只提交正在修改的字段，后端确认落库后再更新显示。
   async saveSetting(field, value, failure) {
-    if (!requireSession() || this.data.busy || value === this.data[field]) return
+    if (!requireSession() || this.data.busy || !this.data.ready || value === this.data[field]) return
     this.setData({ busy: true })
     try {
       const result = await request({ path: '/api/settings', method: 'PUT', data: { [field]: value } })
       this.setData({ fontSize: result.fontSize, sort: result.sort, ready: true })
     } catch (error) {
-      showError(failure, error)
+      if (error.status === 401 && !requireSession()) this.onShow()
+      else showError(failure, error)
     } finally {
       this.setData({ busy: false })
     }
   },
   toggleHelp() { this.setData({ helpOpen: !this.data.helpOpen }) },
   toggleData() { this.setData({ dataOpen: !this.data.dataOpen }) },
+  // 始终进入同一个公共介绍页，不要求连接笔记服务。
+  openInvite() {
+    wx.navigateTo({ url: '/pages/invite/invite' })
+  },
   openDeleted() {
     if (requireSession()) wx.navigateTo({ url: '/pages/deleted/deleted' })
   },

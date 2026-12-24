@@ -27,3 +27,6 @@
   font-size: 24rpx;
 }
 .tag.on { border-color: #d2a89a; background: #f3e1d7; color: #993e30; font-weight: 700; }
+
+/* 文件夹筛选与关键词输入相邻，长名称不撑开页面。 */
+.folder-filter view { margin-top: 16rpx; padding: 14rpx 20rpx; border-radius: 14rpx; background: #ede9df; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 26rpx; }

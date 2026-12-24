@@ -2,7 +2,10 @@ const { request, requireSession, showError } = require('../../api')
 const { presentNote } = require('../../domain/note-view')
 
 Page({
-  data: { name: '', editable: false, notes: [], loading: true, loadError: '', missing: false, changing: false },
+  data: {
+    name: '', editable: false, notes: [], loading: true, loadError: '', missing: false, changing: false,
+    destinations: [], destinationIndex: 0, selecting: false, selected: [], checked: {}, moving: false
+  },
   onLoad(query = {}) {
     // 空字符串是收件箱的有效过滤值，不能和缺失路由参数混用。
     this.folderId = query.id === 'inbox' ? '' : query.id
@@ -35,7 +38,9 @@ Page({
       wx.setNavigationBarTitle({ title: current.name })
       this.setData({
         name: current.name, editable: Boolean(this.folderId), loading: false,
-        notes: notes.map((note) => presentNote(note))
+        notes: notes.map((note) => presentNote(note)),
+        destinations: [{ id: '', name: '请选择文件夹' }, ...folders.filter(folder => folder.id)],
+        destinationIndex: 0, selecting: false, selected: [], checked: {}
       })
     } catch (error) {
       if (this.unloaded || read !== this.folderRead) return
@@ -54,7 +59,7 @@ Page({
     this.folderRead = (this.folderRead || 0) + 1
     this.renameDraft = undefined
     wx.setNavigationBarTitle({ title: '文件夹' })
-    this.setData({ name: '', editable: false, notes: [], loading: false, loadError: '', missing })
+    this.setData({ name: '', editable: false, notes: [], loading: false, loadError: '', missing, selecting: false, selected: [], checked: {}, destinations: [] })
   },
   backToOrganize() {
     if (!requireSession()) return
@@ -63,6 +68,60 @@ Page({
   openNote(event) {
     if (!requireSession() || this.data.loading || this.data.loadError || this.data.missing) return
     wx.navigateTo({ url: `/pages/editor/editor?id=${encodeURIComponent(event.detail.id)}` })
+  },
+  // 选中项记住列表显示的版本，不能拿更新后的版本覆盖用户没看过的修改。
+  toggleSelection() {
+    if (this.folderId !== '' || this.data.loading || this.data.moving || this.data.loadError) return
+    this.setData({ selecting: !this.data.selecting, selected: [], checked: {}, destinationIndex: 0 })
+  },
+  selectNote(event) {
+    if (!this.data.selecting || this.data.moving) return
+    const id = event.currentTarget.dataset.id
+    const note = this.data.notes.find(item => item.id === id)
+    if (!note) return
+    let selected = this.data.selected
+    if (selected.some(item => item.id === id)) selected = selected.filter(item => item.id !== id)
+    else {
+      if (selected.length >= 50) return wx.showToast({ title: '每次最多移动 50 条', icon: 'none' })
+      selected = [...selected, { id, version: note.version }]
+    }
+    this.setData({ selected, checked: Object.fromEntries(selected.map(item => [item.id, true])) })
+  },
+  chooseDestination(event) {
+    const destinationIndex = Number(event.detail.value)
+    if (this.data.destinations[destinationIndex]) this.setData({ destinationIndex })
+  },
+  moveSelected() {
+    const account = requireSession()
+    const folder = this.data.destinations[this.data.destinationIndex]
+    const notes = this.data.selected
+    if (!account || !folder?.id || !notes.length || this.data.moving || this.folderId !== '') return
+    this.setData({ moving: true })
+    wx.showModal({
+      title: '批量归档',
+      content: `将 ${notes.length} 条笔记移入「${folder.name}」？`,
+      confirmText: '移动', confirmColor: '#993e30',
+      success: async ({ confirm }) => {
+        try {
+          if (!confirm || this.unloaded || requireSession()?.accountId !== account.accountId) return
+          const result = await request({ path: '/api/notes/inbox-move', method: 'POST', data: { folderId: folder.id, notes } })
+          if (result.moved !== notes.length) throw new Error('未收到移动确认，请查看最新列表')
+          if (!this.unloaded) {
+            wx.showToast({ title: `已移动 ${result.moved} 条`, icon: 'none' })
+            await this.loadFolder()
+          }
+        } catch (error) {
+          if (!this.unloaded) {
+            showError('无法移动笔记', error)
+            // 超时后也重新读取，避免把已经完成的移动显示为仍可重试。
+            await this.loadFolder()
+          }
+        } finally {
+          if (!this.unloaded) this.setData({ moving: false })
+        }
+      },
+      fail: () => { if (!this.unloaded) this.setData({ moving: false }) }
+    })
   },
   rename() {
     this.confirmFolderChange(false)

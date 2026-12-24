@@ -1,0 +1,34 @@
+<view class="page invite">
+  <!-- 同时作为邀请者的分享页和好友打开后的介绍页。 -->
+  <view class="welcome">
+    <view class="welcome-mark" aria-hidden="true">落</view>
+    <view class="welcome-name">落笔记事本</view>
+    <view class="welcome-copy">取件码、停车位和购物清单，记下后，下次打开就能用。</view>
+  </view>
+
+  <!-- 只展示固定的功能介绍，不加载访客或分享者的记录。 -->
+  <view class="features">
+    <view class="feature-row">
+      <view class="feature-mark">手</view>
+      <view class="feature-copy"><view class="feature-name">手边速记</view><view class="feature-detail">取件码一键亮出，购物清单逐项勾掉。</view></view>
+    </view>
+    <view class="feature-row">
+      <view class="feature-mark note-mark">笔</view>
+      <view class="feature-copy"><view class="feature-name">笔记与整理</view><view class="feature-detail">用文件夹和标签收好笔记，随时搜索。</view></view>
+    </view>
+    <view class="feature-row">
+      <view class="feature-mark ledger-mark">账</view>
+      <view class="feature-copy"><view class="feature-name">日常记账</view><view class="feature-detail">随手记收入和支出，月底查看分类明细。</view></view>
+    </view>
+  </view>
+
+  <!-- 单页预览只展示介绍，由微信提供「前往小程序」入口。 -->
+  <block wx:if="{{!timelinePreview}}">
+    <view class="invite-actions">
+      <button class="button" bindtap="startUsing">打开手边</button>
+      <button class="button secondary" open-type="share">分享给微信好友</button>
+    </view>
+    <view class="invite-hint">也可以点右上角「···」，选择「分享到朋友圈」。</view>
+  </block>
+  <view class="invite-hint">手边和记账无需登录。分享不会带上任何个人记录。</view>
+</view>

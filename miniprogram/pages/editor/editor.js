@@ -1,36 +1,51 @@
 const { request, requireSession, showError, getSession, draftAccountIds } = require('../../api')
+const { uploadImage, downloadImage } = require('../../api/note-images')
 const { makeCard, readCards, writeCards } = require('../../domain/pocket')
+const { fromEditor, toEditor, imageIds, imageLimit, maxImages } = require('../../domain/rich-note')
 const fonts = { standard: '', large: 'font-large', xlarge: 'font-xlarge' }
 const commonTags = ['工作', '生活', '学习', '灵感', '待办']
 const inbox = { id: '', name: '收件箱' }
 const prompt = '写下内容后自动保存'
+// 模板只给空白笔记搭骨架，清单模板使用已有的独立待办。
+const starterTemplates = [
+  { id: 'todo', title: '今日待办', mark: '✓', task: true },
+  { id: 'shopping', title: '购物清单', mark: '≡', task: true },
+  { id: 'meeting', title: '会议纪要', mark: '▤', body: '会议结论\n\n行动项\n' },
+  { id: 'review', title: '复盘日记', mark: '↻', body: '今天做得好的事\n\n可以改进的事\n\n下一步\n' }
+]
 
 // 旧笔记中的非预设标签仍显示在「其它」选项上。
 const customTagFor = (tag) => tag && !commonTags.includes(tag) ? tag : ''
 const notePath = (id) => `/api/notes/${encodeURIComponent(id)}`
-const emptyForm = () => ({ title: '', body: '', tasks: [], tag: '', folderId: '' })
-const rawFields = ({ title, body, tasks, tag, folderId }) => ({
-  title: title || '', body: body || '', tasks: tasks || [], tag: tag || '', folderId: folderId || ''
+const emptyForm = () => ({ title: '', body: '', richDelta: null, tasks: [], tag: '', folderId: '' })
+const rawFields = ({ title, body, richDelta, tasks, tag, folderId }) => ({
+  title: title || '', body: body || '', richDelta: richDelta || null, tasks: tasks || [], tag: tag || '', folderId: folderId || ''
 })
 
 // 与服务端的有效内容比较，忽略空待办和首尾空格，但不改写正在编辑的表单。
 const fieldsFor = (form) => {
-  const { title, body, tasks, tag, folderId } = rawFields(form)
+  const { title, body, richDelta, tasks, tag, folderId } = rawFields(form)
   return {
     title: title.trim(),
     body: body.trim(),
+    ...(richDelta ? { richDelta } : {}),
     tasks: tasks.filter((task) => task.text.trim()).map(({ id, text, done }) => ({ id, text, done: Boolean(done) })),
     tag,
     folderId
   }
 }
-const hasContent = ({ title, body, tasks }) => Boolean(title || body || tasks.length)
+const hasContent = ({ title, body, richDelta, tasks }) => Boolean(title || body || tasks.length || imageIds(richDelta).length)
 // 待办仅换过本地 ID 不影响展示或内容，避免给逻辑上没改动的笔记写入新版本。
 const sameFields = (left, right) => left.title === right.title && left.body === right.body &&
   left.tag === right.tag && left.folderId === right.folderId && left.tasks.length === right.tasks.length &&
+  JSON.stringify(left.richDelta || null) === JSON.stringify(right.richDelta || null) &&
   left.tasks.every((task, index) => task.text === right.tasks[index].text && task.done === right.tasks[index].done)
 const validNote = (note) => Boolean(note && note.id && Number.isInteger(note.version) && !note.deletedAt)
 const stamp = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 11)}${Math.random().toString(36).slice(2, 11)}`
+// 微信文件和 EditorContext API 使用回调，把失败统一传到当前页的重试流程。
+const nativeCall = (receiver, method, params = {}) => new Promise((resolve, reject) => {
+  receiver[method]({ ...params, success: resolve, fail: reject })
+})
 
 Page({
   data: {
@@ -39,6 +54,8 @@ Page({
     tasks: [],
     tag: '',
     commonTags,
+    starterTemplates,
+    isNew: false,
     customTag: '',
     organizeOpen: false,
     folderId: '',
@@ -46,6 +63,17 @@ Page({
     folderIndex: 0,
     status: '正在打开…',
     fontClass: '',
+    richEnabled: false,
+    richStored: false,
+    richReady: false,
+    richError: '',
+    richInputError: '',
+    boldActive: false,
+    italicActive: false,
+    listActive: false,
+    historyBusy: false,
+    imagePicking: false,
+    imageCount: 0,
     ready: false,
     loadFailed: false,
     retryable: false,
@@ -57,7 +85,16 @@ Page({
   },
   onLoad(query = {}) {
     this.form = emptyForm()
+    this.imageFiles = new Map()
+    this.editorImageIds = new Map()
+    this.bodyInputVersion = 0
+    this.pendingImages = new Map()
+    this.retiredImageFiles = []
+    this.uploadedImages = new Set()
+    const richEnabled = typeof wx.createSelectorQuery === 'function' && (!wx.canIUse || wx.canIUse('editor'))
+    this.setData({ richEnabled })
     this.queryId = query.id || ''
+    this.requestedDraftOwner = query.draftOwner || ''
     this.setNav()
     this.setData({ navTitle: this.queryId ? '编辑笔记' : '新建笔记' })
     const session = requireSession()
@@ -69,9 +106,13 @@ Page({
     if (this.accountId) this.checkAccount()
   },
   onUnload() {
-    // 离开前的输入已经按账号暂存；不在卸载时发出无法确认结果的请求。
+    // 未确认输入只在本页内存；卸载时不补发请求，也不写本机草稿。
     this.unloaded = true
     clearTimeout(this.timer)
+    if (this.retiredImageFiles.length) {
+      const fs = wx.getFileSystemManager()
+      for (const path of this.retiredImageFiles) fs.unlink({ filePath: path, fail: () => {} })
+    }
   },
   setNav() {
     // 遵循微信状态栏与原生胶囊留白，开发工具无胶囊时使用默认尺寸。
@@ -97,6 +138,7 @@ Page({
       customTag: '',
       folderOptions: [inbox],
       ready: false,
+      richReady: false,
       retryable: false,
       loadFailed: false,
       status: '请重新打开编辑页'
@@ -114,6 +156,12 @@ Page({
   selectDraft() {
     const accounts = draftAccountIds()
     const eligible = accounts[0] === this.accountId ? accounts : [this.accountId]
+    // 明确点选某份草稿时按其槽位恢复，但仍以当前会话的归属校验为准。
+    if (eligible.includes(this.requestedDraftOwner)) {
+      const key = this.draftPath(this.queryId, this.requestedDraftOwner)
+      const draft = this.getDraft(key)
+      if (draft) return { key, draft }
+    }
     for (const accountId of eligible) {
       const key = this.draftPath(this.queryId, accountId)
       const draft = this.getDraft(key)
@@ -132,8 +180,9 @@ Page({
     this.loading = true
     this.setData({ loadFailed: false, status: '正在打开…' })
     const { key, draft } = this.selectDraft()
-    // 恢复后仍在来源槽位暂存和清理，不复制草稿或覆盖当前账号的其他新建输入。
+    // 仅兼容旧版草稿。原槽位保留到服务器确认，期间不写回新输入。
     this.draftKey = key
+    this.legacyDraft = draft
     const id = this.queryId || (draft && draft.base && draft.base.id)
     const read = async (path) => {
       try { return await request({ path, method: 'GET' }) } catch (error) { return { error } }
@@ -158,9 +207,17 @@ Page({
       this.putAttempt = draft && draft.putAttempt
       this.conflict = draft && draft.conflict
       this.form = draft ? rawFields(draft.form) : rawFields(serverNote || emptyForm())
+      this.pendingImages = new Map(Object.entries(draft?.localImages || {}))
+      const { richDelta, ...fields } = this.form
       this.setData({
-        ...this.form,
+        ...fields,
+        richStored: Boolean(richDelta),
+        richReady: false,
+        richError: '',
+        richInputError: '',
+        imageCount: imageIds(richDelta).length,
         ready: true,
+        isNew: !this.base,
         navTitle: this.base ? '编辑笔记' : '新建笔记',
         folderOptions,
         ...this.folderView(folderOptions),
@@ -169,7 +226,7 @@ Page({
       })
       if (draft && this.hasPending()) {
         if (this.conflict) this.updateStatus('conflict', '笔记已在其他设备更新，点此处理冲突')
-        else this.updateStatus('failed', '已恢复本机草稿，点此重试')
+        else this.updateStatus('failed', '旧版草稿尚未入库，点此保存')
         this.syncGuard(true)
       } else {
         this.updateStatus('idle', this.base ? '已保存' : prompt)
@@ -195,39 +252,194 @@ Page({
   hasPending(fields = fieldsFor(this.form)) {
     return Boolean(this.createAttempt || this.putAttempt || (this.base ? !sameFields(fields, this.base.fields) : hasContent(fields)))
   },
-  // 先写本机草稿，再开始网络请求；成功后只清理已经确认提交的部分。
-  stash() {
+  // 旧存储槽位只读，当前输入收到回执后才能清理同一份旧草稿。
+  updatePending(confirmed = false) {
     const pending = this.hasPending()
-    try {
-      if (pending) {
-        wx.setStorageSync(this.draftKey, {
-          form: this.form,
-          base: this.base,
-          createId: this.createId,
-          createAttempt: this.createAttempt,
-          putAttempt: this.putAttempt,
-          conflict: this.conflict
-        })
-      } else if (this.getDraft(this.draftKey)) {
-        wx.removeStorageSync(this.draftKey)
+    if (confirmed && !pending && this.legacyDraft) {
+      try {
+        if (JSON.stringify(this.getDraft(this.draftKey)) === JSON.stringify(this.legacyDraft)) {
+          wx.removeStorageSync(this.draftKey)
+          for (const [id, path] of Object.entries(this.legacyDraft.localImages || {})) {
+            const extension = /\.(jpe?g|png|gif|webp)$/i.exec(path)?.[0]
+            if (extension && /^i[a-z0-9]{10,31}$/.test(id) &&
+              path === `${wx.env?.USER_DATA_PATH}/luobi-note-${id}${extension}`) {
+              // 编辑器预览可能还引用旧路径，直到离开页面才删文件。
+              this.retiredImageFiles.push(path)
+            }
+          }
+        }
+        this.legacyDraft = null
+      } catch (_) {
+        // 不影响已确认保存；清理失败时原旧稿可由同一账号重试。
       }
-      this.localDraftFailed = false
-    } catch (_) {
-      this.localDraftFailed = pending
     }
-    this.syncGuard(pending)
-    return !this.localDraftFailed
+    this.syncGuard(pending || Boolean(this.readingBody) || Boolean(this.data.richInputError))
   },
   syncGuard(pending) {
-    // 系统返回可弹原生提醒；无法拦截的离开方式仍依靠已写入的本机草稿。
-    const guard = pending ? (this.localDraftFailed ? '当前内容未保存，离开可能丢失。确定离开？' : '当前内容尚未保存到服务器，离开后可在本机恢复草稿。') : ''
+    // 未提交内容只在当前页，系统返回同样提示不要误离开。
+    const guard = pending ? '当前修改尚未保存到服务器，离开后不会保留。' : ''
     if (guard === this.guard) return
     this.guard = guard
     if (guard && wx.enableAlertBeforeUnload) wx.enableAlertBeforeUnload({ message: guard })
     if (!guard && wx.disableAlertBeforeUnload) wx.disableAlertBeforeUnload()
   },
   onTitle(event) { this.patch({ title: event.detail.value }) },
-  onBody(event) { this.patch({ body: event.detail.value }) },
+  onBody(event) {
+    if (!this.form.richDelta) this.patch({ body: event.detail.value })
+  },
+  // 现有图片先按会话下载为临时路径，原生编辑器不会直接请求私有 API。
+  onEditorReady() {
+    wx.createSelectorQuery().select('#note-body').context(result => {
+      if (!this.checkAccount(false) || !result?.context) return
+      this.editor = result.context
+      void this.loadRichBody()
+    }).exec()
+  },
+  async loadRichBody() {
+    if (!this.editor || this.richLoading || !this.checkAccount(false)) return
+    this.richLoading = true
+    // 重建内容时作废旧的原生读取，防止晚到的输入回执覆盖新正文。
+    this.bodyInputVersion++
+    this.readingBody = null
+    this.setData({ richReady: false, richError: '' })
+    try {
+      const downloads = await Promise.allSettled(imageIds(this.form.richDelta).map(async id => {
+        let path = this.imageFiles.get(id)
+        if (!path) {
+          path = this.pendingImages.get(id) || await downloadImage(wx, id, getSession())
+          if (!this.checkAccount(false)) return
+          this.imageFiles.set(id, path)
+          this.editorImageIds.set(path, id)
+        }
+      }))
+      if (!this.checkAccount(false)) return
+      if (downloads.some(result => result.status === 'rejected')) throw new Error('暂时无法读取图片')
+      await nativeCall(this.editor, 'setContents', { delta: toEditor(this.form.body, this.form.richDelta, this.imageFiles) })
+      if (this.checkAccount(false)) this.setData({ richReady: true })
+    } catch (_) {
+      if (this.checkAccount(false)) this.setData({ richError: '正文或图片暂未加载，点击重试' })
+    } finally {
+      this.richLoading = false
+    }
+  },
+  // 不保存 editor 导出的 HTML 或临时文件链接；未知图片不能当作合法内容。
+  onRichInput({ detail = {} }) {
+    if (!this.data.richReady || !this.checkAccount(false)) return
+    const version = ++this.bodyInputVersion
+    if (Array.isArray(detail.delta?.ops)) {
+      this.readingBody = null
+      return this.applyRichBody(detail.delta)
+    }
+    // 原生事件缺少 Delta 时读当前正文；空白和图片都不能仅凭 text 判断。
+    clearTimeout(this.timer)
+    this.syncGuard(true)
+    const apply = (delta) => {
+      if (version !== this.bodyInputVersion) return
+      this.readingBody = null
+      if (!this.data.richReady || !this.checkAccount(false)) return
+      this.applyRichBody(delta)
+    }
+    this.readingBody = nativeCall(this.editor, 'getContents').then(result => apply(result.delta), () => apply(null))
+    return this.readingBody
+  },
+  applyRichBody(delta) {
+    try {
+      const change = fromEditor(delta, this.editorImageIds)
+      this.setData({ richInputError: '', imageCount: imageIds(change.richDelta).length })
+      this.patch(change)
+    } catch (error) {
+      clearTimeout(this.timer)
+      this.setData({ richInputError: error.message })
+      this.syncGuard(true)
+    }
+  },
+  formatBody(event) {
+    if (!this.data.richReady || this.data.actionBusy || this.data.imagePicking || this.data.historyBusy || !this.checkAccount(false)) return
+    const format = event.currentTarget.dataset.format
+    if (format === 'bold' || format === 'italic') this.editor.format(format)
+    if (format === 'list') this.editor.format('list', 'bullet')
+  },
+  // 选区变化后，高亮该位置真实生效的格式。
+  onFormatStatus({ detail = {} }) {
+    if (!this.data.richReady || !this.checkAccount(false)) return
+    const boldActive = Boolean(detail.bold)
+    const italicActive = Boolean(detail.italic)
+    const listActive = ['bullet', 'ordered'].includes(detail.list)
+    if (this.data.boldActive !== boldActive || this.data.italicActive !== italicActive || this.data.listActive !== listActive) {
+      this.setData({ boldActive, italicActive, listActive })
+    }
+  },
+  // 撤销/重做之后读取正文，和键入走同一条草稿与自动保存路径。
+  async editHistory(event) {
+    const direction = event.currentTarget.dataset.direction
+    if (!['undo', 'redo'].includes(direction) || !this.data.richReady || this.data.actionBusy ||
+      this.data.imagePicking || this.data.historyBusy || !this.checkAccount(false)) return
+    this.setData({ historyBusy: true })
+    try {
+      await nativeCall(this.editor, direction)
+      const contents = await nativeCall(this.editor, 'getContents')
+      if (this.checkAccount(false)) await this.onRichInput({ detail: contents })
+    } catch (error) {
+      if (this.checkAccount(false)) showError('无法恢复编辑记录', error instanceof Error ? error : null)
+    } finally {
+      if (!this.unloaded && !this.leaving) {
+        this.setData({ historyBusy: false })
+        if (['queued', 'saving'].includes(this.state)) void this.flush(false)
+      }
+    }
+  },
+  // 即使上一次点击还排在队列里，也不能把模板盖到已写入的内容上。
+  async applyTemplate(event) {
+    if (!this.data.ready || this.data.actionBusy || this.data.imagePicking || this.data.historyBusy || this.base ||
+      this.form.title || this.form.body || this.form.richDelta || this.form.tasks.length ||
+      (this.data.richEnabled && !this.data.richReady) || !this.checkAccount(false)) return
+    const template = starterTemplates.find(item => item.id === event.currentTarget.dataset.template)
+    if (!template) return
+    const tasks = template.task ? [{ id: `t${stamp()}`, text: '', done: false }] : []
+    this.patch({ title: template.title, body: template.body || '', tasks })
+    if (this.data.richEnabled && template.body) await this.loadRichBody()
+  },
+  async addImage() {
+    if (!this.data.richReady || this.data.actionBusy || this.data.imagePicking || this.data.historyBusy || !this.checkAccount()) return
+    if (this.data.imageCount >= maxImages) return wx.showToast({ title: '一篇最多插入 9 张图片', icon: 'none' })
+    if (typeof wx.chooseMedia !== 'function') return showError('无法插入图片', new Error('请升级微信后重试'))
+    this.setData({ imagePicking: true })
+    try {
+      const selected = await nativeCall(wx, 'chooseMedia', { count: 1, mediaType: ['image'], sizeType: ['compressed'] })
+      if (!this.checkAccount(false)) return
+      const file = selected.tempFiles?.[0]
+      if (!file?.tempFilePath) return
+      if (file.size > imageLimit) throw new Error('单张图片不能超过 20 MB')
+      const id = this.editorImageIds.get(file.tempFilePath) || `i${stamp()}`
+      // 只使用微信选择器临时文件，上传确认前不写用户目录。
+      this.pendingImages.set(id, file.tempFilePath)
+      this.imageFiles.set(id, file.tempFilePath)
+      this.editorImageIds.set(file.tempFilePath, id)
+      await nativeCall(this.editor, 'insertImage', {
+        src: file.tempFilePath, width: '100%', alt: '笔记图片', data: { local: file.tempFilePath }
+      })
+      if (!this.checkAccount(false)) return
+      const contents = await nativeCall(this.editor, 'getContents')
+      if (this.checkAccount(false)) {
+        await this.onRichInput({ detail: contents })
+        if (!imageIds(this.form.richDelta).includes(id)) throw new Error('请确认图片已插入正文')
+      }
+    } catch (error) {
+      if (this.checkAccount(false) && !String(error.errMsg || '').includes('cancel')) {
+        showError('无法插入图片', error instanceof Error ? error : new Error('请重新选择图片后重试'))
+      }
+    } finally {
+      if (!this.unloaded && !this.leaving) {
+        this.setData({ imagePicking: false })
+        if (['queued', 'saving'].includes(this.state)) void this.flush(false)
+      }
+    }
+  },
+  previewImages() {
+    if (!this.data.richReady || !this.checkAccount(false)) return
+    const urls = imageIds(this.form.richDelta).map(id => this.imageFiles.get(id)).filter(Boolean)
+    if (urls.length) wx.previewImage({ urls, current: urls[0] })
+  },
   // 归档不是写笔记的前置步骤，默认只展示当前位置和标签。
   toggleOrganize() {
     this.setData({ organizeOpen: !this.data.organizeOpen })
@@ -293,7 +505,7 @@ Page({
       }
     })
   },
-  // 只带走未完成项的本机副本，编辑页保留原状态，不通过路由传递笔记正文。
+  // 只带走未完成项的独立副本，编辑页保留原状态，不通过路由传递笔记正文。
   takeList() {
     if (!this.data.ready || this.data.actionBusy || !this.checkAccount()) return
     const lines = this.form.tasks.filter((item) => !item.done && item.text.trim())
@@ -304,7 +516,7 @@ Page({
     }
     wx.showModal({
       title: '把待办带到手边？',
-      content: `复制 ${lines.length} 项到本机，离线可勾选，不会改动原笔记。退出登录后这份副本仍保留在本机。`,
+      content: `复制 ${lines.length} 项到手边，离线可勾选，不会改动原笔记。微信登录后副本也会同步。`,
       confirmText: '复制',
       confirmColor: '#993e30',
       success: ({ confirm }) => {
@@ -341,23 +553,25 @@ Page({
     if (!this.data.ready || this.data.actionBusy || !this.checkAccount()) return
     this.form = { ...this.form, ...change }
     const tagView = typeof change.tag === 'string' ? { customTag: customTagFor(change.tag) } : {}
-    this.setData({ ...change, ...tagView, ...this.folderView() })
+    const fields = { ...change }
+    delete fields.richDelta
+    this.setData({ ...fields, richStored: Boolean(this.form.richDelta), ...tagView, ...this.folderView() })
     clearTimeout(this.timer)
-    const stored = this.stash()
-    // 请求失败后不因用户继续输入而隐式重试；仍同步更新本机草稿。
+    this.updatePending()
+    // 请求失败后不因继续输入而静默重试，页面保留最新未提交输入。
     if (this.state === 'failed' || this.state === 'conflict') {
       if (!this.hasPending()) this.updateStatus('idle', this.base ? '已保存' : prompt)
-      else if (!stored) this.updateStatus(this.state, '保存失败，本机草稿也无法暂存，点此重试')
       return
     }
-    if (!stored) this.updateStatus('queued', '未暂存到本机，正在保存…')
-    else if (this.hasPending()) this.updateStatus('queued', '正在保存…')
+    if (this.hasPending()) this.updateStatus('queued', '正在保存…')
     if (this.hasPending() || this.saving) this.timer = setTimeout(() => this.flush(false), 350)
     else this.updateStatus('idle', this.base ? '已保存' : prompt)
   },
   // 等待同一个保存循环；每次提交后以服务器版本为基线检查最新输入。
   flush(manual = true) {
     clearTimeout(this.timer)
+    if (this.readingBody) return this.readingBody.then(() => this.flush(manual))
+    if (this.data.imagePicking || this.data.historyBusy || this.data.richInputError) return Promise.resolve(false)
     if (this.saving) return this.saving
     if (!this.data.ready || !this.checkAccount()) return Promise.resolve(false)
     if (this.state === 'conflict' || (!manual && this.state === 'failed')) return Promise.resolve(false)
@@ -366,10 +580,10 @@ Page({
     return this.saving
   },
   async persist() {
-    while (this.checkAccount()) {
+    while (this.checkAccount() && !this.readingBody && !this.data.imagePicking && !this.data.historyBusy && !this.data.richInputError) {
       const desired = fieldsFor(this.form)
       if (!this.hasPending(desired)) {
-        this.stash()
+        this.updatePending()
         this.updateStatus('idle', this.base ? '已保存' : prompt)
         return true
       }
@@ -383,18 +597,30 @@ Page({
         this.createAttempt = { requestId: this.createId, fields: desired }
       }
       // 不确定 PUT 是否成功时也先重试原快照；409 可通过服务器返回版本识别已提交的写入。
-      if (!creating && !this.putAttempt) this.putAttempt = { version: this.base.version, fields: desired }
+      if (!creating && !this.putAttempt) {
+        // null 明确表示新版正在移除格式；旧客户端仍可省略该字段。
+        const fields = this.base.fields.richDelta && !desired.richDelta ? { ...desired, richDelta: null } : desired
+        this.putAttempt = { version: this.base.version, fields }
+      }
       const attempt = creating ? this.createAttempt : this.putAttempt
       const data = creating ? { ...attempt.fields, requestId: attempt.requestId } : { ...attempt.fields, version: attempt.version }
-      this.stash()
+      this.updatePending()
       this.updateStatus('saving', '正在保存…')
       let note
       try {
+        // 优先传图片，再提交引用它们的同一个笔记版本。
+        for (const id of imageIds(attempt.fields.richDelta)) {
+          const path = this.pendingImages.get(id)
+          if (!path || this.uploadedImages.has(id) || imageIds(this.base?.fields.richDelta).includes(id)) continue
+          await uploadImage(wx, id, path, getSession())
+          if (!this.checkAccount(false)) return false
+          this.uploadedImages.add(id)
+        }
         const result = await request({ path: creating ? '/api/notes' : notePath(this.base.id), method: creating ? 'POST' : 'PUT', data })
         if (!this.checkAccount(false)) return false
         if (result.kept && this.base) {
           this.putAttempt = null
-          this.stash()
+          this.updatePending()
           this.updateStatus('kept', '已保留上次内容，请补充内容或手动删除')
           return false
         }
@@ -405,7 +631,7 @@ Page({
       } catch (error) {
         if (!this.checkAccount(false)) return false
         const other = error.body && error.body.note
-        if (!creating && error.status === 409 && validNote(other) && other.id === this.base.id &&
+        if (!creating && !error.imageUpload && error.status === 409 && validNote(other) && other.id === this.base.id &&
           other.version === attempt.version + 1 && sameFields(attempt.fields, fieldsFor(other))) {
           note = other
         } else {
@@ -413,14 +639,15 @@ Page({
           if ([400, 413, 422].includes(error.status)) {
             if (creating) this.createAttempt = null
             else this.putAttempt = null
+            if (error.status === 422) this.uploadedImages.clear()
           }
-          if (!creating && error.status === 409) {
+          if (!creating && !error.imageUpload && error.status === 409) {
             this.conflict = other || true
-            this.stash()
+            this.updatePending()
             this.updateStatus('conflict', '笔记已在其他设备更新，点此处理冲突')
           } else {
-            const stored = this.stash()
-            this.updateStatus('failed', stored ? '保存失败，点此重试' : '保存失败，本机草稿也无法暂存，点此重试')
+            this.updatePending()
+            this.updateStatus('failed', error.imageUpload ? '图片未保存，点此重试' : '保存失败，点此重试')
             if (error.status && error.status !== 401) showError('保存失败', error)
           }
           return false
@@ -430,14 +657,14 @@ Page({
       this.createId = null
       this.createAttempt = null
       this.putAttempt = null
-      if (creating) this.setData({ navTitle: '编辑笔记' })
+      if (creating) this.setData({ navTitle: '编辑笔记', isNew: false })
       // 创建重播或保存后读取可能拿到其他设备的版本，不把它当作本机快照继续覆盖。
       const expectedVersion = creating ? 1 : attempt.version + 1
       const acknowledged = sameFields({ ...attempt.fields, folderId: this.base.fields.folderId }, this.base.fields) &&
         note.version <= expectedVersion
       if (!acknowledged && this.hasPending()) {
         this.conflict = note
-        this.stash()
+        this.updatePending()
         this.updateStatus('conflict', '笔记已在其他设备更新，点此处理冲突')
         return false
       }
@@ -446,11 +673,11 @@ Page({
         this.form = { ...this.form, folderId: this.base.fields.folderId }
         this.setData({ folderId: this.form.folderId, ...this.folderView() })
       }
-      this.stash()
+      this.updatePending(acknowledged)
     }
     return false
   },
-  // 版本冲突必须由用户明确选择是否用本机内容覆盖；覆盖仍带版本条件。
+  // 版本冲突必须由用户明确选择是否用当前输入覆盖；覆盖仍带版本条件。
   async retrySave() {
     if (this.state !== 'conflict') return this.flush()
     if (!this.checkAccount() || this.data.actionBusy) return
@@ -461,7 +688,7 @@ Page({
         if (!this.checkAccount(false)) return
         remote = found.note
       } catch (error) {
-        if (this.checkAccount(false)) showError('无法读取服务器版本，草稿已保留', error)
+        if (this.checkAccount(false)) showError('无法读取服务器版本，输入仍在当前页', error)
         return
       }
     }
@@ -471,7 +698,7 @@ Page({
     }
     wx.showModal({
       title: '笔记版本冲突',
-      content: '其他设备已修改这条笔记。要用当前输入覆盖服务器版本吗？取消可继续保留本机草稿。',
+      content: '其他设备已修改这条笔记。要用当前输入覆盖服务器版本吗？取消可留在此页继续编辑。',
       confirmText: '确认覆盖',
       confirmColor: '#993e30',
       success: (result) => {
@@ -480,7 +707,7 @@ Page({
         this.putAttempt = null
         this.conflict = null
         this.updateStatus('queued', '正在保存…')
-        this.stash()
+        this.updatePending()
         return this.flush()
       }
     })
@@ -493,7 +720,7 @@ Page({
     wx.navigateBack({ delta: 1, fail: () => wx.switchTab({ url: '/pages/notes/notes' }) })
   },
   async done() {
-    if (this.exiting || this.data.actionBusy || !this.data.ready) return
+    if (this.exiting || this.data.actionBusy || !this.data.ready || this.data.imagePicking || this.data.historyBusy || this.data.richInputError) return
     this.exiting = true
     try {
       while (await this.flush()) {
@@ -507,22 +734,20 @@ Page({
       this.exiting = false
     }
   },
-  // 自定义返回先保存；失败后只能经明确确认保留本机草稿再离开。
+  // 自定义返回先尝试保存。失败时允许留在页面，明确放弃才离开。
   async goBack() {
-    if (this.exiting || this.data.actionBusy) return
+    if (this.exiting || this.data.actionBusy || this.data.imagePicking || this.data.historyBusy) return
     if (!this.data.ready) return this.navigateAway()
-    if (!['failed', 'conflict', 'kept'].includes(this.state)) await this.done()
-    if (this.leaving || this.unloaded || !this.checkAccount(false) || !this.hasPending()) return
-    if (!this.stash()) {
-      wx.showToast({ title: '无法暂存草稿，请重试保存', icon: 'none' })
-      return
-    }
+    // 正文异常也能显式放弃；不得只因当前输入无法转换而卡住返回。
+    if (!this.data.richInputError && !['failed', 'conflict', 'kept'].includes(this.state)) await this.done()
+    if (this.leaving || this.unloaded || !this.checkAccount(false) || !(this.data.richInputError || this.hasPending())) return
     wx.showModal({
-      title: '保留草稿并返回？',
-      content: '当前修改尚未保存到服务器。返回后，用同一账号重新打开编辑页可继续编辑。',
-      confirmText: '保留草稿',
+      title: '放弃尚未保存的修改？',
+      content: '当前修改尚未保存到服务器，离开后不会保留。',
+      cancelText: '继续编辑',
+      confirmText: '放弃',
       confirmColor: '#993e30',
-      success: (result) => { if (result.confirm && this.stash()) this.navigateAway() }
+      success: (result) => { if (result.confirm && this.checkAccount(false)) this.navigateAway() }
     })
   },
   async more() {
@@ -567,11 +792,11 @@ Page({
       if (deleting) {
         this.base = null
         this.form = emptyForm()
-        this.stash()
+        this.updatePending(true)
         this.navigateAway()
       } else {
         this.base = this.makeBase(result.note)
-        this.stash()
+        this.updatePending()
         wx.showToast({ title: pinned ? '已取消置顶' : '已置顶', icon: 'none' })
       }
     } catch (error) {

@@ -6,7 +6,7 @@
 <view wx:else class="page pocket">
   <view class="mast">
     <view class="title">手边</view>
-    <view class="local"><view class="dot"></view>仅在本机 · 离线可用</view>
+    <view class="local" bindtap="retrySync"><view class="dot"></view>{{syncLabel}}</view>
   </view>
   <!-- 直接输入或长按粘贴，手动类型与自动识别共用同一份原文。 -->
   <view class="paper" wx:if="{{!readFailed}}">
@@ -15,22 +15,31 @@
     </view>
     <textarea class="quick" value="{{text}}" focus="{{focus}}" maxlength="1000" auto-height cursor-spacing="96" disabled="{{busy}}" bindinput="input" placeholder="{{mode === 'list' ? '每行一项，也可以用顿号分开' : mode === 'park' ? '例如：B2 东区 018，靠近电梯' : mode === 'code' ? '输入取件码，或粘贴取件通知' : '写一句，或长按粘贴取件通知…'}}" placeholder-class="placeholder" />
     <view class="paper-foot">
-      <view class="hint">{{hint || '不会自动上传'}}</view>
+      <view class="hint">{{hint || '保存后可离线查看'}}</view>
       <button wx:if="{{editing || text}}" class="quiet" bindtap="cancelEdit" disabled="{{busy}}">{{editing ? '取消' : '清空'}}</button>
       <button class="button save" bindtap="save" disabled="{{busy || !text}}">{{editing ? '保存修改' : '放到手边'}}</button>
     </view>
   </view>
   <view class="warning" wx:if="{{error}}">{{error}}<text class="link" wx:if="{{readFailed}}" bindtap="loadCards">重试</text></view>
   <view class="hint" wx:if="{{busy}}">正在存为笔记，请稍候…</view>
+  <!-- 常用清单脱离历史记录；点名称生成新卡，移除只影响模板。 -->
+  <view wx:if="{{favorites.length || favoriteError}}" class="favorite-panel">
+    <view class="favorite-label">常用清单</view>
+    <view wx:if="{{favoriteError}}" class="warning">暂时读不到常用清单。<text class="link" bindtap="loadFavorites">重试</text></view>
+    <view wx:for="{{favorites}}" wx:key="id" class="favorite-row">
+      <button class="favorite-use" data-id="{{item.id}}" bindtap="useFavorite" disabled="{{readFailed || busy}}">{{item.name}} ＋</button>
+      <button class="quiet" data-id="{{item.id}}" bindtap="removeFavorite">移除</button>
+    </view>
+  </view>
   <block wx:if="{{!readFailed}}">
-    <!-- 不写入示范数据；点示例只填入编辑框，可直接修改。 -->
+    <!-- 示例只填入编辑框；购物清单保存成卡片后才出现可勾选项。 -->
     <view wx:if="{{!activeCount && !historyCount}}" class="intro">
       <view class="intro-title">下次打开，直接用。</view>
-      <view class="intro-copy">点一条例子试试，改成自己的再保存。</view>
+      <view class="intro-copy">点一条示例填入，改好后点「放到手边」。</view>
       <view wx:for="{{examples}}" wx:key="*this" class="sample" data-text="{{item}}" bindtap="example">
-        <view class="sample-icon sample-{{index}}">{{index === 0 ? '#' : index === 1 ? 'P' : '✓'}}</view>
+        <view class="sample-icon sample-{{index}}">{{index === 0 ? '#' : index === 1 ? 'P' : '清'}}</view>
         <view class="sample-body">
-          <view class="sample-title">{{index === 0 ? '到驿站，只亮取件码' : index === 1 ? '回停车场，不翻相册' : '买东西，拿一件勾一件'}}</view>
+          <view class="sample-title">{{index === 0 ? '到驿站，只亮取件码' : index === 1 ? '回停车场，不翻相册' : '购物清单 · 保存后可勾选'}}</view>
           <view class="sample-text">{{item}}</view>
         </view>
         <text class="sample-arrow">↗</text>
@@ -48,7 +57,7 @@
         <view class="ticket-top">
           <text class="ticket-label">{{item.name}}</text>
           <text wx:if="{{item.kind === 'list'}}" class="progress">{{item.remaining ? '还剩 ' + item.remaining + ' 项' : '全部完成'}}</text>
-          <button class="quiet more" aria-label="卡片操作" data-id="{{item.id}}" bindtap="more" disabled="{{busy || editing === item.id}}">•••</button>
+          <button class="quiet more" aria-label="更多卡片操作" data-id="{{item.id}}" bindtap="more" disabled="{{busy || editing === item.id}}">更多</button>
         </view>
         <block wx:if="{{item.kind === 'list'}}">
           <view wx:for="{{item.items}}" wx:for-item="task" wx:for-index="pos" wx:key="key" class="line-item {{task.done ? 'checked' : ''}}" data-id="{{item.id}}" data-index="{{pos}}" bindtap="toggle">
@@ -67,7 +76,8 @@
           <button class="quiet away" data-id="{{item.id}}" bindtap="archive" disabled="{{busy || editing === item.id}}">{{item.archived ? '放回手边' : '用完收起'}}</button>
         </view>
       </view>
-      <view class="footnote">卡片不会自动上传。需要长期保存？点卡片右上角的「•••」存为笔记。</view>
+      <!-- 提示与卡片菜单使用相同名称，说明转存位置和上传时机。 -->
+      <view class="footnote" wx:if="{{cards.length}}">点卡片右上角「更多 → 存为笔记」，可在收件箱保留一份独立笔记。</view>
     </block>
   </block>
 </view>

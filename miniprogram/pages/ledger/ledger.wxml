@@ -1,14 +1,18 @@
-<!-- 入口与手边保持一致，明确账本仅在本机。 -->
+<!-- 账本只读写服务器，连接失败与提交未确认分别提示。 -->
 <view class="page ledger">
   <view class="mast">
     <view class="title">{{editing ? '修改账目' : '记一笔'}}</view>
-    <view class="local"><view class="dot"></view>仅在本机 · 离线可用</view>
+    <view class="local"><view class="dot"></view>{{loading ? '连接中' : readFailed || connectionError ? '未连接' : '在线账本'}}</view>
   </view>
-  <view wx:if="{{readFailed}}" class="empty">
-    本机账本读取失败，已暂停写入。
+  <view wx:if="{{loading}}" class="empty">正在读取账本…</view>
+  <view wx:elif="{{readFailed}}" class="empty">
+    {{connectionError || '无法读取账本，请检查网络。'}}
     <text class="link" bindtap="loadLedger">重试</text>
   </view>
   <block wx:else>
+    <view wx:if="{{legacyError || connectionError}}" class="footnote">
+      {{legacyError || connectionError}} <text class="link" bindtap="loadLedger">重试</text>
+    </view>
     <!-- 录入纸：默认今天，收支方向和分类均可在同一屏切换。 -->
     <view class="paper {{type}}">
       <view class="toolbar">
@@ -16,21 +20,21 @@
           <view class="choice {{type === 'expense' ? 'active' : ''}}" data-value="expense" bindtap="chooseType">支出</view>
           <view class="choice {{type === 'income' ? 'active' : ''}}" data-value="income" bindtap="chooseType">收入</view>
         </view>
-        <picker mode="date" start="1900-01-01" end="{{today}}" value="{{date}}" bindchange="chooseDate">
+        <picker mode="date" start="1900-01-01" end="{{today}}" value="{{date}}" disabled="{{busy || awaiting}}" bindchange="chooseDate">
           <view class="date">{{date === today ? '今天' : date}} ▾</view>
         </picker>
       </view>
       <view class="amount-line">
         <text class="currency">¥</text>
-        <input class="amount {{amount.length > 8 ? 'compact' : ''}}" type="digit" value="{{amount}}" placeholder="0.00" placeholder-class="ghost" aria-label="金额，单位元" bindinput="inputAmount" cursor-spacing="100" />
-        <view wx:if="{{editing || amount || memo || date !== today}}" class="reset" bindtap="clearForm">{{editing ? '取消修改' : '清空'}}</view>
+        <input class="amount {{amount.length > 8 ? 'compact' : ''}}" type="digit" value="{{amount}}" disabled="{{busy || awaiting}}" placeholder="0.00" placeholder-class="ghost" aria-label="金额，单位元" bindinput="inputAmount" cursor-spacing="100" />
+        <view wx:if="{{!busy && !awaiting && (editing || amount || memo || date !== today)}}" class="reset" bindtap="clearForm">{{editing ? '取消修改' : '清空'}}</view>
       </view>
       <view class="categories">
         <view wx:for="{{categories}}" wx:key="*this" class="category {{category === item ? 'selected' : ''}}" data-value="{{item}}" bindtap="chooseCategory">{{item}}</view>
       </view>
       <view class="save-line">
-        <input class="memo" value="{{memo}}" maxlength="80" placeholder="加个备注（选填）" bindinput="inputMemo" cursor-spacing="72" />
-        <button class="button save" disabled="{{!amount}}" bindtap="save">{{editing ? '保存修改' : type === 'income' ? '记收入' : '记支出'}}</button>
+        <input class="memo" value="{{memo}}" disabled="{{busy || awaiting}}" maxlength="80" placeholder="加个备注（选填）" bindinput="inputMemo" cursor-spacing="72" />
+        <button class="button save" disabled="{{busy || (!amount && !awaiting)}}" bindtap="save">{{busy ? '提交中…' : awaiting ? '重试提交' : editing ? '保存修改' : type === 'income' ? '记收入' : '记支出'}}</button>
       </view>
       <view wx:if="{{error}}" class="error">{{error}}</view>
     </view>
@@ -55,7 +59,12 @@
     </view>
     <!-- 按发生日归组，整行可点，复用、修改、删除统一从行菜单进入。 -->
     <block wx:if="{{view === 'details'}}">
-      <view class="empty" wx:if="{{!count}}">这个月还没有记录。上面填好金额，点「记支出」或「记收入」就能记下第一笔。</view>
+      <view class="filters" wx:if="{{count}}">
+        <input value="{{query}}" placeholder="搜索本月流水备注" maxlength="80" bindinput="searchMemo" />
+        <button wx:if="{{query || filterCategory}}" class="link" bindtap="resetFilter">清除筛选</button>
+      </view>
+      <view wx:if="{{query || filterCategory}}" class="footnote">{{filterCategory || '全部分类'}} · 找到 {{matched}} 笔</view>
+      <view class="empty" wx:if="{{!matched}}">{{count ? '没有匹配的流水。' : '这个月还没有记录。上面填好金额，点「记支出」或「记收入」就能记下第一笔。'}}</view>
       <view class="day" wx:for="{{days}}" wx:key="date" wx:for-item="day">
         <view class="day-label">{{day.date === today ? '今天' : day.label}}</view>
         <view class="entries">
@@ -75,11 +84,11 @@
     <!-- 分类构成使用同方向合计为分母，避免收入和支出互相抵消。 -->
     <view wx:else class="analysis {{view}}">
       <view class="empty" wx:if="{{view === 'expense' ? !expenseStats.length : !incomeStats.length}}">这个月还没有{{view === 'expense' ? '支出' : '收入'}}记录。</view>
-      <view class="stat" wx:for="{{view === 'expense' ? expenseStats : incomeStats}}" wx:key="name">
-        <view class="stat-line"><text>{{item.name}}</text><text class="percent">{{item.percent}}%</text><text class="sum">¥ {{item.amount}}</text></view>
+      <view class="stat" wx:for="{{view === 'expense' ? expenseStats : incomeStats}}" wx:key="name" data-category="{{item.name}}" bindtap="drillDown">
+        <view class="stat-line"><text>{{item.name}}</text><text class="percent">{{item.percent}}%</text><text class="sum">¥ {{item.amount}} ›</text></view>
         <view class="track"><view class="fill" style="width: {{item.percent}}%;"></view></view>
       </view>
     </view>
-    <view class="footnote">账目不会上传或随笔记账号同步。退出后仍可见，清除小程序数据后无法恢复。</view>
+    <view class="footnote">账目保存到服务器。换设备前请登录微信认领账本。</view>
   </block>
 </view>

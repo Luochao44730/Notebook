@@ -1,3 +1,17 @@
 /* 重命名和删除放在同一行，删除紧随重命名。 */
 .folder-actions { display: flex; }
 .folder-actions .link + .link { margin-left: 28rpx; }
+
+/* 多选操作栏置顶，列表长时也能随时结束或移动。 */
+.selection { position: sticky; top: 0; z-index: 1; justify-content: space-between; padding: 14rpx 8rpx; background: #fbf8ef; font-size: 24rpx; }
+.selection, .selection-row { display: flex; align-items: center; }
+.selected-count, .move-button { flex-shrink: 0; }
+.destination { flex: 1; min-width: 0; text-align: right; }
+.destination view { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.move-button { width: auto; margin: 0 0 0 12rpx; padding: 0 20rpx; border-radius: 12rpx; background: #993e30; color: #fffefa; font-size: 24rpx; line-height: 64rpx; }
+.move-button[disabled] { background: #ede9df; color: #65665b; }
+.selection-row { min-height: 100rpx; padding: 12rpx 20rpx; border-bottom: 1rpx solid #dfdbce; }
+.tick { width: 38rpx; height: 38rpx; flex-shrink: 0; margin-right: 20rpx; border: 2rpx solid #993e30; border-radius: 10rpx; line-height: 38rpx; text-align: center; }
+.tick.ticked { background: #993e30; color: #fffefa; }
+.selection-note { flex: 1; min-width: 0; }
+.selection-note view { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

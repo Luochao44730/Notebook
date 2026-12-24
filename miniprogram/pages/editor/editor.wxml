@@ -1,41 +1,43 @@
-<!-- 自定义返回在离开编辑页前等待保存，顶部为微信原生胶囊留白。 -->
+<!-- 顶部只放返回和页名，为微信原生胶囊保留空间。 -->
 <view class="editor-nav" style="padding-top: {{navTop}}px;">
   <view class="editor-nav-row" style="height: {{navHeight}}px; padding: 0 {{navSide}}px;">
-    <button class="nav-back" aria-label="返回" bindtap="goBack">‹ 返回</button>
+    <button class="nav-back" aria-label="返回" bindtap="goBack">
+      <view class="tool-glyph icon-back" aria-hidden="true"></view>
+    </button>
     <text class="nav-title">{{navTitle}}</text>
   </view>
 </view>
-<!-- 验证账号并读取笔记后才显示正文；读取失败可重新打开。 -->
+<!-- 验证账号与读取失败沿用原有流程。 -->
 <view wx:if="{{!ready}}" class="editor editor-loading">
   <text>{{status}}</text>
-  <button wx:if="{{loadFailed}}" class="button secondary load-retry" bindtap="load">重试</button>
+  <button wx:if="{{loadFailed}}" class="load-retry" bindtap="load">重试</button>
 </view>
-<!-- 编辑页：正文优先，文件夹和标签都可以之后再补。 -->
+<!-- 编辑页以平铺正文为主，标题、归档和标签共用顶部入口。 -->
 <view wx:else class="editor {{fontClass}}">
-  <!-- 失败或版本冲突时显示可操作的保存状态。 -->
-  <view class="status-bar">
-    <button wx:if="{{retryable}}" class="save-retry" bindtap="retrySave">{{status}}</button>
-    <text wx:else>{{status}}</text>
-    <button class="button secondary done" disabled="{{actionBusy}}" bindtap="done">完成</button>
-  </view>
-  <!-- 书写区优先展示正文和清单，归档信息按需展开。 -->
-  <view class="sheet">
-    <textarea class="note-title" maxlength="60" disabled="{{actionBusy}}" auto-height placeholder="标题（可不填）" value="{{title}}" bindinput="onTitle" />
-    <view class="line"></view>
-    <textarea class="body" maxlength="20000" disabled="{{actionBusy}}" auto-height placeholder="记点什么…" value="{{body}}" bindinput="onBody" />
-    <!-- 每项待办独立编辑、勾选或移除。 -->
-    <view class="task" wx:for="{{tasks}}" wx:key="id">
-      <view class="check {{item.done ? 'on' : ''}}" data-index="{{index}}" bindtap="toggleTask">{{item.done ? '✓' : ''}}</view>
-      <input class="task-text {{item.done ? 'done' : ''}}" maxlength="500" disabled="{{actionBusy}}" data-index="{{index}}" value="{{item.text}}" placeholder="写下待办事项" bindinput="onTask" />
-      <view class="remove" data-index="{{index}}" bindtap="removeTask">移除</view>
+  <view class="editor-head">
+    <view class="editor-actions">
+      <button class="meta-toggle {{organizeOpen ? 'meta-expanded' : ''}}" aria-label="设置标题、标签、文件夹" aria-expanded="{{organizeOpen}}" bindtap="toggleOrganize">
+        <text class="meta-plus" aria-hidden="true">{{organizeOpen ? '−' : '+'}}</text>
+        <text class="meta-label {{title ? 'has-title' : ''}}">{{title || (tag || folderId ? (folderUnknown ? '原文件夹' : folderOptions[folderIndex].name) + (tag ? ' · #' + tag : '') : '设置标题、标签、文件夹')}}</text>
+      </button>
+      <button class="editor-more" aria-label="更多操作" disabled="{{actionBusy || imagePicking || historyBusy}}" bindtap="more">
+        <view class="tool-glyph icon-more" aria-hidden="true"></view>
+      </button>
+      <button class="editor-done" disabled="{{actionBusy || imagePicking || historyBusy || richInputError}}" bindtap="done">完成</button>
+    </view>
+    <!-- 保存反馈独立于完成按钮，可重试的错误仍然可以点击。 -->
+    <view class="status-bar">
+      <text wx:if="{{richInputError}}" class="status-message status-alert">正文未保存</text>
+      <button wx:elif="{{retryable}}" class="save-retry" bindtap="retrySave">{{status}} ›</button>
+      <text wx:else class="status-message"><text class="status-dot" aria-hidden="true"></text>{{imagePicking ? '正在添加图片…' : status}}</text>
     </view>
   </view>
-  <view class="filing" bindtap="toggleOrganize">
-    <text class="field-value">{{folderUnknown ? '原文件夹' : folderOptions[folderIndex].name}}{{tag ? ' · #' + tag : ''}}</text>
-    <text class="folder-action">{{organizeOpen ? '收起' : '归档与标签'}}</text>
-  </view>
+  <!-- 展开时可编辑元信息；正文节点不重新挂载，保留输入与光标。 -->
   <view wx:if="{{organizeOpen}}" class="filing-options">
-    <!-- 没有自建文件夹时直接显示收件箱，不弹出只有一项的选择器。 -->
+    <view class="field">
+      <text>标题</text>
+      <input class="note-title" maxlength="60" disabled="{{actionBusy}}" placeholder="标题（可不填）" placeholder-class="muted-placeholder" value="{{title}}" bindinput="onTitle" />
+    </view>
     <view class="field">
       <text>归档</text>
       <picker wx:if="{{folderOptions.length > 1 || folderUnknown}}" disabled="{{actionBusy}}" class="field-value" mode="selector" range="{{folderOptions}}" range-key="name" value="{{folderIndex}}" bindchange="onFolder">
@@ -44,7 +46,6 @@
       <text wx:else class="field-value">收件箱</text>
       <view class="folder-action" bindtap="createFolder">＋ 新建文件夹</view>
     </view>
-    <!-- 标签保持单选；只有点「其它」才打开输入弹窗。 -->
     <view class="tag-section">
       <view>标签</view>
       <view class="tag-options">
@@ -54,10 +55,71 @@
       </view>
     </view>
   </view>
-  <!-- 长笔记不必滚回清单末尾即可带出未完成项。 -->
-  <view class="tools">
-    <view bindtap="addTask">＋ 添加待办</view>
-    <view wx:if="{{tasks.length}}" class="bring" bindtap="takeList">带到手边 ↗</view>
-    <view bindtap="more">更多操作 •••</view>
+  <!-- 工具同在一排，仅轻点触发；滑动页面不会误触格式或插图。 -->
+  <view class="composer-bar" style="top: {{navTop + navHeight}}px;">
+    <view wx:if="{{richEnabled}}" class="rich-tools">
+      <button class="rich-control" aria-label="撤销" disabled="{{!richReady || actionBusy || imagePicking || historyBusy}}" data-direction="undo" bindtap="editHistory">
+        <view class="tool-glyph icon-undo" aria-hidden="true"></view>
+      </button>
+      <button class="rich-control group-end" aria-label="重做" disabled="{{!richReady || actionBusy || imagePicking || historyBusy}}" data-direction="redo" bindtap="editHistory">
+        <view class="tool-glyph icon-undo icon-redo" aria-hidden="true"></view>
+      </button>
+      <button class="rich-control {{boldActive ? 'format-active' : ''}}" aria-label="加粗" aria-pressed="{{boldActive}}" disabled="{{!richReady || actionBusy || imagePicking || historyBusy}}" data-format="bold" bindtap="formatBody">
+        <text class="type-glyph type-bold" aria-hidden="true">B</text>
+      </button>
+      <button class="rich-control {{italicActive ? 'format-active' : ''}}" aria-label="斜体" aria-pressed="{{italicActive}}" disabled="{{!richReady || actionBusy || imagePicking || historyBusy}}" data-format="italic" bindtap="formatBody">
+        <text class="type-glyph type-italic" aria-hidden="true">I</text>
+      </button>
+      <button class="rich-control group-end {{listActive ? 'format-active' : ''}}" aria-label="项目列表" aria-pressed="{{listActive}}" disabled="{{!richReady || actionBusy || imagePicking || historyBusy}}" data-format="list" bindtap="formatBody">
+        <view class="tool-glyph icon-list" aria-hidden="true"></view>
+      </button>
+      <button class="rich-control" aria-label="插入图片" disabled="{{!richReady || actionBusy || imagePicking || historyBusy}}" bindtap="addImage">
+        <view class="tool-glyph icon-image" aria-hidden="true"></view>
+      </button>
+      <button class="rich-control" aria-label="添加待办" disabled="{{actionBusy || imagePicking || historyBusy}}" bindtap="addTask">
+        <view class="tool-glyph icon-task" aria-hidden="true"></view>
+      </button>
+    </view>
+    <button wx:else class="plain-task" disabled="{{actionBusy}}" bindtap="addTask">＋ 添加待办</button>
+  </view>
+  <!-- 只有空白新笔记展示模板，可横滑浏览，不在正文中生成示例内容。 -->
+  <scroll-view wx:if="{{isNew && !title && !body && !tasks.length && !imageCount && !richInputError && !organizeOpen}}" class="starter-scroll" scroll-x show-scrollbar="{{false}}">
+    <view class="starter-rail">
+      <button wx:for="{{starterTemplates}}" wx:key="id" class="starter-chip" data-template="{{item.id}}"
+        disabled="{{actionBusy || (richEnabled && !richReady)}}" bindtap="applyTemplate">
+        <text class="starter-mark starter-{{item.id}}" aria-hidden="true">{{item.mark}}</text>
+        <text>{{item.title}}</text>
+      </button>
+    </view>
+  </scroll-view>
+  <view class="writing {{tasks.length ? 'has-tasks' : ''}}">
+    <!-- 原生正文保留图片预览、加载重试和旧基础库的纯文本回退。 -->
+    <block wx:if="{{richEnabled}}">
+      <button wx:if="{{richError}}" class="rich-hint rich-link" bindtap="loadRichBody">{{richError}}</button>
+      <text wx:elif="{{!richReady}}" class="rich-hint">正在加载正文…</text>
+      <text wx:if="{{richError && body}}" class="rich-hint rich-fallback">{{body}}</text>
+      <editor id="note-body" class="body rich-body {{richReady ? '' : 'rich-waiting'}}" read-only="{{!richReady || actionBusy}}"
+        enable-formats="{{['bold', 'italic', 'list']}}" bindready="onEditorReady" bindinput="onRichInput" bindstatuschange="onFormatStatus" />
+      <text wx:if="{{richInputError}}" class="rich-hint rich-warning">{{richInputError}}</text>
+      <button wx:if="{{richReady && imageCount}}" class="rich-hint rich-link" bindtap="previewImages">查看图片（{{imageCount}}） ›</button>
+    </block>
+    <block wx:else>
+      <text wx:if="{{richStored}}" class="rich-hint">请升级微信查看或编辑图文正文</text>
+      <textarea class="body" maxlength="20000" disabled="{{actionBusy || richStored}}" auto-height value="{{body}}" bindinput="onBody" />
+    </block>
+    <!-- 待办与普通列表分开，可勾选和复制到手边。 -->
+    <view wx:if="{{tasks.length}}" class="checklist">
+      <view class="checklist-head">
+        <text>待办</text>
+        <button class="bring" disabled="{{actionBusy}}" bindtap="takeList">带到手边 ↗</button>
+      </view>
+      <view class="task" wx:for="{{tasks}}" wx:key="id">
+        <button class="check {{item.done ? 'on' : ''}}" aria-label="{{item.done ? '取消勾选' : '勾选待办'}}"
+          disabled="{{actionBusy}}" data-index="{{index}}" bindtap="toggleTask">{{item.done ? '✓' : ''}}</button>
+        <input class="task-text {{item.done ? 'done' : ''}}" maxlength="500" disabled="{{actionBusy}}" data-index="{{index}}" value="{{item.text}}"
+          placeholder="写下待办事项" placeholder-class="muted-placeholder" bindinput="onTask" />
+        <button class="remove" disabled="{{actionBusy}}" data-index="{{index}}" bindtap="removeTask">移除</button>
+      </view>
+    </view>
   </view>
 </view>

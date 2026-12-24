@@ -3,6 +3,8 @@ const crypto = require('node:crypto')
 const { HttpError, fail, json, transactions, text, folderMissing } = require('./common')
 const { createNotes, INBOX } = require('./notes')
 const { createSessions, publicAccountId } = require('./sessions')
+const accountData = require('./account-data')
+const { createImages } = require('./images')
 
 function createApp(options) {
   const pool = options.pool
@@ -12,6 +14,7 @@ function createApp(options) {
   const transaction = transactions(pool)
   const notes = createNotes({ pool, transaction, now, id })
   const sessions = createSessions({ pool, transaction, exchange, now })
+  const images = createImages({ storage: options.imageStorage, pool, transaction, now })
 
   async function handle(request) {
     try {
@@ -36,8 +39,18 @@ function createApp(options) {
     const path = url.pathname
     if (method === 'GET' && path === '/api/session') return json(200, { accountId: publicAccountId(account), kind: account.kind })
     if (method === 'POST' && path === '/api/logout') return sessions.logout(db, account)
+    const imagePath = path.match(/^\/api\/note-images\/(i[a-z0-9]{10,31})$/)
+    if (imagePath && method === 'POST') return images.upload(db, accountId, imagePath[1], body.bytes)
+    if (imagePath && method === 'GET') return images.download(db, accountId, imagePath[1])
+    const dataPath = path.match(/^\/api\/account-data\/(ledger|pocket|favorites)$/)
+    if (dataPath && (method === 'GET' || method === 'POST')) {
+      // 账本和笔记都支持联网游客；手边仍遵循原来的微信登录同步规则。
+      if (account.kind !== 'wechat' && dataPath[1] !== 'ledger') fail(403, '微信登录后才可同步')
+      return method === 'GET' ? accountData.read(db, accountId, dataPath[1]) : accountData.write(db, accountId, dataPath[1], body)
+    }
     if (method === 'GET' && path === '/api/notes') return notes.list(db, accountId, url.searchParams)
     if (method === 'POST' && path === '/api/notes') return notes.create(db, accountId, body)
+    if (method === 'POST' && path === '/api/notes/inbox-move') return notes.moveFromInbox(db, accountId, body)
     const notePath = path.match(/^\/api\/notes\/([^/]+)(?:\/(restore|permanent))?$/)
     if (notePath) {
       const [, noteId, action] = notePath
@@ -125,7 +138,7 @@ function createApp(options) {
     return json(200, { fontSize, sort })
   }
 
-  return { handle, purgeExpiredNotes: notes.purgeExpiredNotes }
+  return { handle, purgeExpiredNotes: notes.purgeExpiredNotes, purgeUnusedImages: images.purgeUnused }
 }
 
 function presentFolder(row) {

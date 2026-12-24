@@ -8,10 +8,23 @@ let session = null
 let routing = false
 let starting = null
 let signingIn = null
+let restoring = null
+let allowOfflineCache = true
 
 // 未通过后端校验的缓存会话不向业务页面公开。
 function getSession() {
   return session && session.expiresAt > Date.now() ? session : null
+}
+
+// 断网重启时仅用于选中已经在本机保存的私有副本，不用于鉴权或发请求。
+function cachedWechatAccount(storage) {
+  if (!allowOfflineCache) return ''
+  try {
+    const cached = storage.getStorageSync(KEY)
+    return cached && cached.kind === 'wechat' && typeof cached.accountId === 'string' ? cached.accountId : ''
+  } catch (_) {
+    return ''
+  }
 }
 
 function currentRoute() {
@@ -27,7 +40,7 @@ function openHome() {
   open({ url: HOME, complete: () => { routing = false } })
 }
 
-// 底栏各页独立，笔记会话失效也不打断离线记账或手边操作。
+// 底栏各页独立；会话失效不影响手边的离线操作。
 function goHome() {
   if (TABS.includes(currentRoute())) return
   openHome()
@@ -41,6 +54,7 @@ function requireSession() {
 
 function clearSession() {
   session = null
+  allowOfflineCache = false
   forget(KEY)
 }
 
@@ -103,6 +117,7 @@ async function exchangeLogin() {
   }
   store(KEY, next)
   session = next
+  allowOfflineCache = true
   if (guest) forget(CLAIM_KEY)
   return session
 }
@@ -112,20 +127,28 @@ function login() {
   return signingIn
 }
 
-// 旧会话只允许恢复，不读取旧版云函数令牌或本地笔记。
-async function restoreSession() {
+// 应用进入前台与业务页同时恢复时共用一次校验。
+function restoreSession() {
+  if (getSession()) return Promise.resolve(session)
+  if (!restoring) restoring = verifyCachedSession().finally(() => { restoring = null })
+  return restoring
+}
+
+// 恢复只能应用到仍在设备上的同一凭证，避免迟到的响应撤销退出或账号切换。
+async function verifyCachedSession() {
   if (getSession()) return session
   const cached = read(KEY)
-  if (!cached || !cached.token || !(cached.expiresAt > Date.now())) return null
+  if (!allowOfflineCache || !cached || !cached.token || !(cached.expiresAt > Date.now())) return null
   try {
     const result = await request({ path: '/api/session', token: cached.token, redirectOnUnauthorized: false })
+    if (!allowOfflineCache || read(KEY)?.token !== cached.token) return getSession()
     if (!result.accountId || !['guest', 'wechat'].includes(result.kind)) throw new Error('无法校验登录状态')
     session = { ...cached, accountId: String(result.accountId), kind: result.kind }
     return session
   } catch (error) {
     if (error.status !== 401) throw error
-    clearSession()
-    return null
+    if (read(KEY)?.token === cached.token) clearSession()
+    return getSession()
   }
 }
 
@@ -142,6 +165,7 @@ function ensureSession() {
       const next = parseSession(result, 'guest')
       store(KEY, next)
       session = next
+      allowOfflineCache = true
       return next
     })().finally(() => { starting = null })
   }
@@ -211,4 +235,4 @@ function showError(title, error) {
   wx.showModal({ title, content: (error && error.message) || '请稍后重试。', showCancel: false, confirmColor: '#993e30' })
 }
 
-module.exports = { request, requireSession, getSession, restoreSession, ensureSession, login, logout, showError, apiBase, draftAccountIds }
+module.exports = { request, requireSession, getSession, cachedWechatAccount, restoreSession, ensureSession, login, logout, showError, apiBase, draftAccountIds }

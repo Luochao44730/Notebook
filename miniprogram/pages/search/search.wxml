@@ -4,8 +4,12 @@
   <view class="subtitle">要找本机卡片，请到「手边」搜索。</view>
   <view class="searchbar">
     <input focus value="{{query}}" placeholder="搜索标题、正文、待办或标签" confirm-type="search" bindinput="onQuery" />
-    <view wx:if="{{query || tag}}" bindtap="clearQuery">清除</view>
+    <view wx:if="{{query || tag || folderIndex}}" bindtap="clearQuery">清除</view>
   </view>
+  <!-- 文件夹可与关键词和标签同时使用，默认搜索所有笔记。 -->
+  <picker class="folder-filter" mode="selector" range="{{folders}}" range-key="name" value="{{folderIndex}}" bindchange="chooseFolder">
+    <view>{{folders[folderIndex].name}} ▾</view>
+  </picker>
   <view class="tags">
     <view class="tag {{item === tag ? 'on' : ''}}" wx:for="{{tags}}" wx:key="*this" data-tag="{{item}}" bindtap="chooseTag">#{{item}}</view>
   </view>

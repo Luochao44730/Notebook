@@ -8,7 +8,8 @@
     "pages/mine/mine",
     "pages/editor/editor",
     "pages/folder/folder",
-    "pages/deleted/deleted"
+    "pages/deleted/deleted",
+    "pages/invite/invite"
   ],
   "window": {
     "navigationBarBackgroundColor": "#fbf8ef",

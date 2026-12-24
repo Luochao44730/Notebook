@@ -1,4 +1,4 @@
-/* 账号卡片在上，统计、设置和说明分组依次向下排列。 */
+/* 账号卡片在上，推荐、笔记工具和帮助依次向下排列。 */
 .mine { padding-bottom: 64rpx; }
 
 /* 账号卡片沿用首页速记卡的柿红底色，突出当前身份。 */
@@ -13,6 +13,7 @@
 
 .profile-head { display: flex; align-items: center; }
 .profile .avatar {
+  flex-shrink: 0;
   width: 88rpx;
   height: 88rpx;
   margin-right: 20rpx;
@@ -28,51 +29,23 @@
 .profile-name { font-size: 34rpx; font-weight: 700; line-height: 1.3; }
 .profile-state { margin-top: 4rpx; color: #65665b; font-size: 24rpx; }
 
-.badge {
-  margin-left: 16rpx;
-  padding: 4rpx 16rpx;
-  border-radius: 999rpx;
-  background: #d7ddcb;
-  color: #47523d;
-  font-size: 22rpx;
-}
-
 .profile-action { margin-top: 24rpx; }
-.profile-tip { margin-top: 12rpx; color: #65665b; font-size: 22rpx; }
 
-/* 三项统计等分一行，中间用竖线分隔。 */
-.stats {
-  display: flex;
-  margin-top: 20rpx;
-  padding: 24rpx 0;
-  border: 1rpx solid #dfdbce;
-  border-radius: 24rpx;
-  background: #fffdf6;
-}
-.stat { flex: 1; text-align: center; }
-.stat + .stat { border-left: 1rpx solid #dfdbce; }
-.stat-value { font-size: 40rpx; font-weight: 700; line-height: 1.2; }
-.stat-label { margin-top: 4rpx; color: #65665b; font-size: 22rpx; }
-.stats-error { margin-top: 12rpx; color: #65665b; font-size: 24rpx; }
-.stats-error .link { padding: 0; }
-
-/* 分组标题与分组卡片。 */
-.group-title {
-  margin: 40rpx 0 12rpx 8rpx;
-  color: #65665b;
-  font-size: 24rpx;
-}
+/* 卡片分组用纸白底，推荐入口用浅绿色标出。 */
 .group {
+  margin-top: 24rpx;
   padding: 0 24rpx;
   border: 1rpx solid #dfdbce;
   border-radius: 24rpx;
   background: #fffdf6;
 }
+.recommend { background: #edf2e4; border-color: #d7e1c8; }
+.recommend-title { color: #394d31; font-weight: 700; }
+.item-pressed { opacity: .7; }
 
 .setting { padding: 24rpx 0; }
 .setting + .setting { border-top: 1rpx solid #ece8dc; }
 .setting-name { font-weight: 700; }
-.setting-hint { margin-top: 12rpx; color: #65665b; font-size: 22rpx; }
 
 /* 分段选项：选中项用柿红描边，与底栏选中色一致。 */
 .segments { display: flex; margin-top: 16rpx; }
@@ -94,7 +67,7 @@
 .sample.large { font-size: 32rpx; }
 .sample.xlarge { font-size: 38rpx; }
 
-/* 列表行：左侧标题与说明，右侧箭头或状态文字。 */
+/* 列表行：左侧标题与说明，右侧箭头区分跳转和折叠。 */
 .item {
   display: flex;
   align-items: center;
@@ -104,16 +77,32 @@
 .panel + .item { border-top: 1rpx solid #ece8dc; }
 .item-copy { flex: 1; min-width: 0; padding: 16rpx 0; }
 .item-hint { margin-top: 4rpx; color: #65665b; font-size: 22rpx; }
-.item-arrow { margin-left: 16rpx; color: #65665b; font-size: 24rpx; }
+.item-arrow { flex-shrink: 0; margin-left: 16rpx; color: #65665b; font-size: 24rpx; }
+
+/* 折叠时朝下，展开时朝上；整行仍是点击区域。 */
+.item-chevron {
+  box-sizing: border-box;
+  width: 14rpx;
+  height: 14rpx;
+  margin-right: 4rpx;
+  border-right: 3rpx solid currentColor;
+  border-bottom: 3rpx solid currentColor;
+  transform: translateY(-3rpx) rotate(45deg);
+}
+.item-chevron.is-open { transform: translateY(3rpx) rotate(225deg); }
 
 .panel { padding: 0 0 20rpx; color: #65665b; font-size: 24rpx; }
 .panel view + view { margin-top: 8rpx; }
 
-/* 退出放在最底部，用描边按钮弱化。 */
+/* 固定 1px 的内描边画在按钮内，避免 1rpx 折算为小数像素时边缘显示不全。 */
 .logout {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
   margin-top: 48rpx;
-  border: 1rpx solid #ba8f81;
+  border: 0;
   border-radius: 16rpx;
+  box-shadow: inset 0 0 0 1px #ba8f81;
   background: transparent;
   color: #993e30;
   font-size: 28rpx;

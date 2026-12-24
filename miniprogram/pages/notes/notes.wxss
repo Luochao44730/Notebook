@@ -20,3 +20,11 @@
 .connect-action { display: block; margin-top: 24rpx; }
 .privacy { margin-top: 24rpx; color: #65665b; }
 .panel { margin-top: 16rpx; color: #65665b; }
+
+/* 草稿独立提示，避免和已落库笔记混在同一列表。 */
+.draft-box { margin-top: 24rpx; padding: 18rpx 24rpx; border-radius: 20rpx; background: #edf2e4; }
+.draft-heading { color: #455d39; font-weight: 700; }
+.draft-item { display: flex; justify-content: space-between; align-items: center; margin: 0; padding: 0; background: transparent; line-height: 72rpx; font-size: 26rpx; }
+.draft-item + .draft-item { border-top: 1rpx solid #d7e1c8; }
+.draft-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.draft-label { flex-shrink: 0; margin-left: 12rpx; color: #993e30; }
