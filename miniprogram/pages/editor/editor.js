@@ -57,7 +57,7 @@ Page({
     starterTemplates,
     isNew: false,
     customTag: '',
-    organizeOpen: false,
+    editorPanel: 'body',
     folderId: '',
     folderOptions: [inbox],
     folderIndex: 0,
@@ -81,7 +81,9 @@ Page({
     navTitle: '编辑笔记',
     navTop: 20,
     navHeight: 44,
-    navSide: 90
+    navSide: 90,
+    visibleHeight: 0,
+    editorScrollTop: 0
   },
   onLoad(query = {}) {
     this.form = emptyForm()
@@ -103,16 +105,65 @@ Page({
     return this.load()
   },
   onShow() {
+    this.watchKeyboard()
     if (this.accountId) this.checkAccount()
+  },
+  onHide() {
+    this.stopWatchingKeyboard()
   },
   onUnload() {
     // 未确认输入只在本页内存；卸载时不补发请求，也不写本机草稿。
     this.unloaded = true
+    this.stopWatchingKeyboard()
     clearTimeout(this.timer)
     if (this.retiredImageFiles.length) {
       const fs = wx.getFileSystemManager()
       for (const path of this.retiredImageFiles) fs.unlink({ filePath: path, fail: () => {} })
     }
+  },
+  // iOS 键盘可覆盖 WebView，按弹出前的高度计算可见区；已缩小的视口由 CSS 限制。
+  watchKeyboard() {
+    if (this.keyboardListener || !wx.onKeyboardHeightChange || !wx.offKeyboardHeightChange) return
+    const windowHeight = (wx.getWindowInfo?.() || wx.getSystemInfoSync?.())?.windowHeight
+    if (!(windowHeight > 0)) return
+    const listener = ({ height }) => {
+      if (this.keyboardListener !== listener) return
+      const visibleHeight = height > 0 ? Math.max(1, windowHeight - height) : 0
+      if (visibleHeight !== this.data.visibleHeight) {
+        this.setData({ visibleHeight }, () => this.revealFocusedField())
+      }
+    }
+    this.keyboardListener = listener
+    wx.onKeyboardHeightChange(listener)
+  },
+  stopWatchingKeyboard() {
+    if (this.keyboardListener) wx.offKeyboardHeightChange(this.keyboardListener)
+    this.keyboardListener = null
+    this.focusedField = ''
+    if (!this.unloaded && this.data.visibleHeight) this.setData({ visibleHeight: 0 })
+  },
+  // 键盘高度不变时也处理焦点切换，例如从正文点到待办。
+  onFieldFocus({ currentTarget }) {
+    this.focusedField = currentTarget.id
+    this.revealFocusedField()
+  },
+  onFieldBlur({ currentTarget }) {
+    if (this.focusedField === currentTarget.id) this.focusedField = ''
+  },
+  revealFocusedField() {
+    const field = this.focusedField
+    if (!field || !this.data.visibleHeight || this.unloaded) return
+    // 正文由编辑器内部处理光标；标题和待办只滚动各自的表单。
+    if (!wx.createSelectorQuery) return
+    const query = wx.createSelectorQuery()
+    query.select('#editor-fields').boundingClientRect()
+    query.select('#editor-fields').scrollOffset()
+    query.select(`#${field}`).boundingClientRect()
+    query.exec(([viewport, scroll, input]) => {
+      if (this.unloaded || !this.data.visibleHeight || this.focusedField !== field || !viewport || !scroll || !input) return
+      const overlap = input.bottom + 12 - viewport.bottom
+      if (overlap > 0) this.setData({ editorScrollTop: Math.ceil(scroll.scrollTop + overlap) })
+    })
   },
   setNav() {
     // 遵循微信状态栏与原生胶囊留白，开发工具无胶囊时使用默认尺寸。
@@ -397,6 +448,8 @@ Page({
     if (!template) return
     const tasks = template.task ? [{ id: `t${stamp()}`, text: '', done: false }] : []
     this.patch({ title: template.title, body: template.body || '', tasks })
+    // 清单模板仍直接显示第一条待办，正文模板留在书写区。
+    if (template.task) this.switchEditorPanel('tasks')
     if (this.data.richEnabled && template.body) await this.loadRichBody()
   },
   async addImage() {
@@ -440,9 +493,23 @@ Page({
     const urls = imageIds(this.form.richDelta).map(id => this.imageFiles.get(id)).filter(Boolean)
     if (urls.length) wx.previewImage({ urls, current: urls[0] })
   },
-  // 归档不是写笔记的前置步骤，默认只展示当前位置和标签。
+  // 切换时保留同一个正文组件及撤销历史，不让上一块的键盘留在新面板。
+  switchEditorPanel(panel) {
+    if (!this.data.ready || this.data.actionBusy || this.data.imagePicking || this.data.historyBusy ||
+      this.data.editorPanel === panel) return false
+    this.focusedField = ''
+    if (this.data.visibleHeight) wx.hideKeyboard?.({ fail: () => {} })
+    this.setData({ editorPanel: panel, editorScrollTop: 0 })
+    return true
+  },
   toggleOrganize() {
-    this.setData({ organizeOpen: !this.data.organizeOpen })
+    this.switchEditorPanel(this.data.editorPanel === 'details' ? 'body' : 'details')
+  },
+  toggleTasks() {
+    this.switchEditorPanel(this.data.editorPanel === 'tasks' ? 'body' : 'tasks')
+  },
+  addTaskFromBody() {
+    if (this.switchEditorPanel('tasks')) this.addTask()
   },
   // 常用标签直接保存；不加标签时清除笔记上的单个标签。
   chooseTag(event) {
